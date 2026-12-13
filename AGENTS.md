@@ -2,7 +2,7 @@
 
 ## Identity and scope
 
-FreeFlow (`dev.tirthdhedhi.freeflow`) is a native macOS 15+ menu bar app, version 0.1.0, built with Swift 6 for Apple Silicon. Its purpose is local, granular per-application audio control and routing. The product must be independently designed; never copy code, assets, text, or proprietary behavior from competing applications.
+FreeFlow (`dev.tirthdhedhi.freeflow`) is a native macOS 15+ menu bar app, currently version 0.2.1, built with Swift 6 for Apple Silicon. Its purpose is local, granular per-application audio control and routing. The product must be independently designed; never copy code, assets, text, or proprietary behavior from competing applications.
 
 Phase 1 is the current approved scope. Do not implement Phase 2 or later without explicit user approval. Never claim a feature, test result, visual check, hardware result, or API behavior that was not verified.
 

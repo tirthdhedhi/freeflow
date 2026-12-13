@@ -19,6 +19,11 @@ struct AudioDiscoveryStoreTests {
         )
         service.onChange?(AudioDiscoverySnapshot(outputDevices: [device], activeProcesses: []))
         #expect(store.snapshot.outputDevices == [device])
+        #expect(store.state == .ready)
+
+        store.refresh()
+        #expect(store.state == .loading)
+        #expect(service.refreshCount == 1)
 
         store.stop()
         #expect(service.stopCount == 1)
@@ -29,7 +34,10 @@ struct AudioDiscoveryStoreTests {
         let service = FakeDiscoveryService(startError: .listener(-1))
         let store = AudioDiscoveryStore(service: service)
         store.start()
-        #expect(store.errorMessage != nil)
+        guard case .failed = store.state else {
+            Issue.record("Expected failed discovery state")
+            return
+        }
         #expect(service.onChange == nil)
     }
 
@@ -49,6 +57,7 @@ private final class FakeDiscoveryService: AudioDiscoveryProviding {
     var onChange: ((AudioDiscoverySnapshot) -> Void)?
     var startCount = 0
     var stopCount = 0
+    var refreshCount = 0
     let startError: CoreAudioDiscoveryError?
 
     init(startError: CoreAudioDiscoveryError? = nil) {
@@ -62,5 +71,9 @@ private final class FakeDiscoveryService: AudioDiscoveryProviding {
 
     func stop() {
         stopCount += 1
+    }
+
+    func refresh() throws {
+        refreshCount += 1
     }
 }

@@ -6,6 +6,7 @@ import Foundation
 protocol AudioDiscoveryProviding: AnyObject {
     var onChange: ((AudioDiscoverySnapshot) -> Void)? { get set }
     func start() throws
+    func refresh() throws
     func stop()
 }
 
@@ -19,10 +20,10 @@ final class CoreAudioDiscoveryService: AudioDiscoveryProviding {
     private var processListenerIDs = Set<AudioObjectID>()
 
     private lazy var hardwareListener: AudioObjectPropertyListenerBlock = { [weak self] _, _ in
-        MainActor.assumeIsolated { self?.refresh() }
+        MainActor.assumeIsolated { try? self?.refresh() }
     }
     private lazy var processStateListener: AudioObjectPropertyListenerBlock = { [weak self] _, _ in
-        MainActor.assumeIsolated { self?.refresh() }
+        MainActor.assumeIsolated { try? self?.refresh() }
     }
 
     func start() throws {
@@ -37,7 +38,12 @@ final class CoreAudioDiscoveryService: AudioDiscoveryProviding {
             throw error
         }
         isStarted = true
-        refresh()
+        do {
+            try refresh()
+        } catch {
+            stop()
+            throw error
+        }
     }
 
     func stop() {
@@ -53,21 +59,17 @@ final class CoreAudioDiscoveryService: AudioDiscoveryProviding {
         MainActor.assumeIsolated { stop() }
     }
 
-    private func refresh() {
+    func refresh() throws {
         guard isStarted else { return }
-        do {
-            let processObjectIDs: [AudioObjectID] = try CoreAudioPropertyReader.array(
-                objectID: systemObject,
-                selector: kAudioHardwarePropertyProcessObjectList
-            )
-            synchronizeProcessListeners(with: Set(processObjectIDs))
-            onChange?(AudioDiscoverySnapshot(
-                outputDevices: try readOutputDevices(),
-                activeProcesses: readActiveProcesses(from: processObjectIDs)
-            ))
-        } catch {
-            // Transient Core Audio races are retried on the next hardware notification.
-        }
+        let processObjectIDs: [AudioObjectID] = try CoreAudioPropertyReader.array(
+            objectID: systemObject,
+            selector: kAudioHardwarePropertyProcessObjectList
+        )
+        synchronizeProcessListeners(with: Set(processObjectIDs))
+        onChange?(AudioDiscoverySnapshot(
+            outputDevices: try readOutputDevices(),
+            activeProcesses: readActiveProcesses(from: processObjectIDs)
+        ))
     }
 
     private func readOutputDevices() throws -> [AudioOutputDevice] {

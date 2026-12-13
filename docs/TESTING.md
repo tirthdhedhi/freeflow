@@ -2,7 +2,17 @@
 
 ## Current automated testing
 
-Automated tests validate bundle metadata, initial engine status, panel placement, discovery-store lifecycle, snapshot publication, startup failure handling, and live Core Audio service startup/enumeration/teardown. Builds and tests use the shared scheme and project-local `DerivedData/` directory. The managed environment blocks the standard test manager, so the compiled bundle is also run directly with `xcrun xctest`.
+Automated tests validate bundle metadata, initial engine status, panel placement, adaptive height growth, usable-screen constraints, discovery-store lifecycle/refresh, snapshot publication, startup failure handling, and live Core Audio service startup/enumeration/teardown. Builds and tests use the shared scheme and project-local `DerivedData/` directory. The managed environment blocks the standard test manager, so the compiled bundle is also run directly with `xcrun xctest`.
+
+## Manual Phase 1.1 interface matrix
+
+1. Verify zero, one, and multiple active-application rows and many-device rows; confirm only the center region scrolls and the header/footer remain fixed.
+2. Verify very long device and application names wrap or truncate without moving status/default indicators outside the row.
+3. Exercise loading, ready, and error status presentation and the refresh button (`Command-R`).
+4. Verify actual application icons, transport symbols, default-output indication, empty states, Settings, and Quit.
+5. Use keyboard-only navigation and VoiceOver; confirm logical focus order, visible native focus states, descriptive labels, Escape dismissal, and shortcuts.
+6. Repeat in light/dark appearance and with Reduce Motion enabled.
+7. Repeat on different resolutions and multiple displays; confirm the 380-point panel remains centered near the usable top and fully visible.
 
 ## Integration testing
 

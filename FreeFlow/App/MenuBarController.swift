@@ -1,19 +1,26 @@
 import AppKit
+import Combine
 import SwiftUI
 
 @MainActor
 final class MenuBarController: NSObject, NSWindowDelegate {
     private let statusItem: NSStatusItem
     private let panel: MenuBarPanel
+    private let discoveryStore: AudioDiscoveryStore
     private var globalMouseMonitor: Any?
     private var localEventMonitor: Any?
+    private var cancellables = Set<AnyCancellable>()
 
     init(discoveryStore: AudioDiscoveryStore) {
+        self.discoveryStore = discoveryStore
         statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
 
         let hostingView = NSHostingView(rootView: MenuBarContentView(discoveryStore: discoveryStore))
-        hostingView.sizingOptions = [.intrinsicContentSize]
-        let contentSize = hostingView.fittingSize
+        hostingView.sizingOptions = []
+        let contentSize = NSSize(
+            width: FreeFlowPanelMetrics.width,
+            height: PanelSizing.idealHeight(deviceCount: 0, applicationCount: 0)
+        )
 
         panel = MenuBarPanel(
             contentRect: NSRect(origin: .zero, size: contentSize),
@@ -25,6 +32,7 @@ final class MenuBarController: NSObject, NSWindowDelegate {
         super.init()
         configureStatusItem()
         configurePanel(hostingView: hostingView, contentSize: contentSize)
+        observeDiscoveryContent()
     }
 
     func shutdown() {
@@ -32,6 +40,7 @@ final class MenuBarController: NSObject, NSWindowDelegate {
         panel.delegate = nil
         statusItem.button?.target = nil
         removeEventMonitors()
+        cancellables.removeAll()
         NSStatusBar.system.removeStatusItem(statusItem)
     }
 
@@ -66,15 +75,45 @@ final class MenuBarController: NSObject, NSWindowDelegate {
 
     private func presentPanel() {
         guard let screen = statusItem.button?.window?.screen ?? NSScreen.main else { return }
+        resizePanel(for: screen)
         panel.setFrameOrigin(
             PanelPositioning.origin(
                 panelSize: panel.frame.size,
                 visibleScreenFrame: screen.visibleFrame,
-                topInset: 8
+                topInset: FreeFlowPanelMetrics.topInset
             )
         )
         panel.makeKeyAndOrderFront(nil)
         installEventMonitors()
+    }
+
+    private func observeDiscoveryContent() {
+        discoveryStore.$snapshot
+            .combineLatest(discoveryStore.$state)
+            .sink { [weak self] _, _ in
+                guard let self, panel.isVisible,
+                      let screen = statusItem.button?.window?.screen ?? panel.screen ?? NSScreen.main
+                else { return }
+                resizePanel(for: screen)
+                panel.setFrameOrigin(
+                    PanelPositioning.origin(
+                        panelSize: panel.frame.size,
+                        visibleScreenFrame: screen.visibleFrame,
+                        topInset: FreeFlowPanelMetrics.topInset
+                    )
+                )
+            }
+            .store(in: &cancellables)
+    }
+
+    private func resizePanel(for screen: NSScreen) {
+        let height = PanelSizing.constrainedHeight(
+            deviceCount: discoveryStore.snapshot.outputDevices.count,
+            applicationCount: discoveryStore.snapshot.activeProcesses.count,
+            availableScreenHeight: screen.visibleFrame.height,
+            screenMargin: FreeFlowPanelMetrics.screenMargin
+        )
+        panel.setContentSize(NSSize(width: FreeFlowPanelMetrics.width, height: height))
     }
 
     private func dismissPanel() {

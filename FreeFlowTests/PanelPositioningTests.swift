@@ -22,4 +22,28 @@ final class PanelPositioningTests: XCTestCase {
         XCTAssertEqual(origin.x, -1_160)
         XCTAssertEqual(origin.y, 832)
     }
+
+    func testKeepsOversizedPanelInsideUsableScreenOrigin() {
+        let origin = PanelPositioning.origin(
+            panelSize: CGSize(width: 500, height: 700),
+            visibleScreenFrame: CGRect(x: 100, y: 50, width: 400, height: 600),
+            topInset: 8
+        )
+        XCTAssertEqual(origin.x, 100)
+        XCTAssertEqual(origin.y, 50)
+    }
+
+    func testSizingGrowsWithContentAndStopsAtScreenLimit() {
+        let emptyHeight = PanelSizing.idealHeight(deviceCount: 0, applicationCount: 0)
+        let populatedHeight = PanelSizing.idealHeight(deviceCount: 3, applicationCount: 4)
+        XCTAssertGreaterThan(populatedHeight, emptyHeight)
+
+        let constrained = PanelSizing.constrainedHeight(
+            deviceCount: 10,
+            applicationCount: 10,
+            availableScreenHeight: 600,
+            screenMargin: 8
+        )
+        XCTAssertEqual(constrained, 584)
+    }
 }

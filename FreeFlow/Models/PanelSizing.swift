@@ -1,0 +1,31 @@
+import CoreGraphics
+
+enum PanelSizing {
+    static let minimumHeight: CGFloat = 292
+
+    static func idealHeight(deviceCount: Int, applicationCount: Int) -> CGFloat {
+        let fixedRegions: CGFloat = 196
+        let deviceSection = sectionHeight(rowCount: deviceCount, emptyHeight: 46)
+        let applicationSection = sectionHeight(rowCount: applicationCount, emptyHeight: 64)
+        return max(minimumHeight, fixedRegions + deviceSection + applicationSection)
+    }
+
+    static func constrainedHeight(
+        deviceCount: Int,
+        applicationCount: Int,
+        availableScreenHeight: CGFloat,
+        screenMargin: CGFloat
+    ) -> CGFloat {
+        min(
+            idealHeight(deviceCount: deviceCount, applicationCount: applicationCount),
+            max(minimumHeight, availableScreenHeight - screenMargin * 2)
+        )
+    }
+
+    private static func sectionHeight(rowCount: Int, emptyHeight: CGFloat) -> CGFloat {
+        let headingAndPadding: CGFloat = 43
+        guard rowCount > 0 else { return headingAndPadding + emptyHeight }
+        let visibleRows = CGFloat(rowCount)
+        return headingAndPadding + visibleRows * 48 + max(visibleRows - 1, 0) * 8
+    }
+}

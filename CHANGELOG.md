@@ -2,6 +2,28 @@
 
 All notable changes to FreeFlow are documented in this file. Versions follow the project phase roadmap and semantic versioning between milestones.
 
+## [0.2.1] — Phase 1.1
+
+### Fixed
+
+- Separated the panel into fixed header and footer regions with an independently scrolling content region, preventing application rows from overlapping controls.
+- Constrained adaptive panel sizing and positioning to each display's usable frame.
+
+### Added
+
+- Centralized native design tokens for spacing, typography, semantic colors, radii, icons, and panel dimensions.
+- Reusable section, output-device-row, and active-application-row components.
+- Compact discovery loading, success, and error states with a functional refresh command.
+- Actual running-application icons, transport-specific device symbols, polished empty states, accessibility labels, and keyboard shortcuts.
+- Automated panel growth, screen-constraining, and oversized-panel positioning coverage.
+
+### Verification
+
+- Debug application and test builds passed.
+- Nine automated tests passed using direct Apple `xctest` execution.
+- `xcodebuild test` remained blocked by the managed environment's test-manager sandbox.
+- Manual menu-bar visual validation, light/dark appearance, keyboard focus, and multi-display checks remain pending because the managed GUI surface could not attach to the agent-only application.
+
 ## [0.2.0] — Phase 1
 
 ### Added
@@ -42,3 +64,4 @@ All notable changes to FreeFlow are documented in this file. Versions follow the
 
 [0.1.0]: https://github.com/tirthdhedhi/freeflow/releases/tag/v0.1.0
 [0.2.0]: https://github.com/tirthdhedhi/freeflow/releases/tag/v0.2.0
+[0.2.1]: https://github.com/tirthdhedhi/freeflow/releases/tag/v0.2.1

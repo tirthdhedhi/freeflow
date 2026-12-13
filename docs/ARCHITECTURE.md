@@ -10,6 +10,8 @@ This document separates the **implemented Phase 0–1 foundation and discovery l
 
 `MenuBarContentView` presents identity and the live read-only discovery snapshot, Settings, and Quit. `ApplicationInfo` reads display name and version from bundle metadata so UI and tests do not duplicate release values. `LSUIElement` keeps the application out of the Dock.
 
+The Phase 1.1 interface uses a fixed compact header, fixed action footer, and a flexible `ScrollView` content region. `PanelSizing` derives an ideal height from row counts and clamps it to the clicked display's usable height; `PanelPositioning` then keeps the result inside that display's visible frame. Snapshot and status changes trigger resizing while the panel is visible. `DesignSystem/` provides shared primitive and semantic tokens plus reusable section, device-row, application-row, and icon-container components. Colors come from native macOS semantic values and materials so appearance follows the system.
+
 ## Proposed architecture
 
 ### Lifecycle and state
