@@ -34,7 +34,80 @@ xcodebuild -project FreeFlow.xcodeproj -scheme FreeFlow -configuration Debug -de
 
 Add meaningful unit coverage for nontrivial model and state logic. Hardware/audio-path work also requires integration and manual device-matrix testing documented in `docs/TESTING.md`.
 
-## Workflow
+## Development workflow
 
-Inspect before editing; preserve unrelated work; build frequently; resolve relevant warnings; update README, architecture, roadmap, progress, and testing documents when behavior or decisions change. Keep `.gitignore` current. Do not commit, create remotes, or push without explicit approval. Recommend a commit message instead. Stop at phase boundaries for approval.
+Inspect before editing; preserve unrelated work; build frequently; resolve relevant warnings; update README, architecture, roadmap, progress, testing, and changelog documents when behavior or decisions change. Stop at phase boundaries for approval.
+
+### Git workflow
+
+Before every development phase:
+
+- Verify repository status, the current branch, and the configured remote.
+- Fetch remote changes and check for divergence and uncommitted changes.
+- Preserve existing user changes.
+- Review the latest commit and version tag.
+
+During development:
+
+- Create meaningful, atomic commits for successfully validated features using Conventional Commits.
+- Keep the repository organized and buildable.
+- Never commit credentials, secrets, generated build files, or personal Xcode configuration.
+- Maintain an appropriate `.gitignore`.
+
+After every successfully completed phase:
+
+1. Build the application.
+2. Run automated tests.
+3. Resolve compilation errors and relevant warnings.
+4. Update the application version and increment the build number.
+5. Update `README.md` and all relevant project documentation.
+6. Maintain `CHANGELOG.md`.
+7. Create the final milestone commit.
+8. Create an annotated Git version tag.
+9. Push commits and the milestone tag to the existing GitHub repository.
+10. Verify that local and remote commits match.
+11. Verify that the working tree is clean.
+
+Do not tag a phase as complete when essential acceptance criteria remain unverified. Document pending hardware and manual tests separately.
+
+### Version roadmap
+
+- Phase 0: v0.1.0
+- Phase 1: v0.2.0
+- Phase 2: v0.3.0
+- Phase 3: v0.4.0
+- Phase 4: v0.5.0
+- Phase 5: v0.6.0
+- Phase 6: v0.7.0
+- Phase 7: v0.8.0
+- Phase 8: v1.0.0
+
+Use patch versions for bug fixes between milestones. Keep the Xcode marketing version, bundle metadata, Git tags, and changelog consistent.
+
+### Commit conventions
+
+- `feat`: new functionality
+- `fix`: bug fixes
+- `refactor`: architectural improvements
+- `perf`: performance improvements
+- `test`: automated tests
+- `docs`: documentation updates
+- `chore`: maintenance and configuration
+- `build`: build-system changes
+- `ci`: continuous-integration changes
+
+### Git safety
+
+- Never force-push or rewrite published history.
+- Never delete an existing branch or tag without approval.
+- Never silently overwrite user changes or change repository visibility.
+- Never push credentials or sensitive information.
+- Never create empty commits merely to increase activity.
+- Stop and report unresolved merge conflicts.
+- Request execution approval when sandbox restrictions prevent Git or network operations.
+- Never claim a push succeeded until the remote state has been verified.
+
+### Phase completion report
+
+At the end of every phase, report the application version, build number, build and test results, commits created, latest commit hash, version tag, GitHub push status, local/remote synchronization status, working-tree status, and remaining blockers.
 
