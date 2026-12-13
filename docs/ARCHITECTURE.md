@@ -1,12 +1,14 @@
 # Architecture
 
-This document separates the small **implemented Phase 0 foundation** from the **proposed audio architecture**. Proposed sections describe direction, not working functionality.
+This document separates the **implemented Phase 0–1 foundation and discovery layer** from the **proposed processing architecture**. Proposed sections describe direction, not working functionality.
 
 ## Implemented architecture
 
 `FreeFlowApp` owns the native SwiftUI Settings scene and installs `FreeFlowApplicationDelegate`. A main-actor `MenuBarController` owns one AppKit `NSStatusItem` and one reusable `NSPanel`; the existing `MenuBarContentView` is embedded with `NSHostingView`. Every open resolves the screen from the clicked status item's window and positions the panel horizontally at the center of that screen's `visibleFrame`, 8 points below its top edge. Using `visibleFrame` respects the menu bar, notch, Dock, display origin, and resolution. Global and local event monitors dismiss the panel for outside clicks and Escape and are removed whenever the panel hides or its controller is released. The panel uses native window colors and appearance inheritance.
 
-`MenuBarContentView` presents identity, the honest uninitialized engine state, an empty state, Settings, and Quit. `ApplicationInfo` reads display name and version from bundle metadata so UI and tests do not duplicate release values. No audio APIs, permission requests, services, persistence, or background agents run in Phase 0. `LSUIElement` keeps the application out of the Dock.
+`AudioDiscoveryStore` owns the UI-facing snapshot on the main actor. `CoreAudioDiscoveryService` reads output devices and Core Audio process objects using public HAL properties, identifies devices by persistent UID, filters devices without output channels, and reports name, transport, channel count, sample rate, and default status. It filters process objects to applications with active output I/O and resolves human-readable names defensively. System device/process-list listeners and per-process running-output listeners refresh immutable snapshots; shutdown removes every listener. Discovery never creates a tap or triggers capture permission.
+
+`MenuBarContentView` presents identity and the live read-only discovery snapshot, Settings, and Quit. `ApplicationInfo` reads display name and version from bundle metadata so UI and tests do not duplicate release values. `LSUIElement` keeps the application out of the Dock.
 
 ## Proposed architecture
 
@@ -18,13 +20,13 @@ An app-level model on the main actor will coordinate UI-facing snapshots and com
 
 SwiftUI remains the presentation layer. Views observe immutable snapshots rather than Core Audio objects. AppKit bridges are reserved for behavior SwiftUI does not expose. UI controls enqueue commands; they never manipulate a real-time graph directly.
 
-### Device discovery
+### Device discovery (implemented foundation)
 
-A Core Audio device service will listen for device-list, default-device, alive-state, nominal sample-rate, and data-source changes. Models will include transport type, capabilities, channel layout, and stable device UID. UI will distinguish temporarily unavailable saved devices from unsupported devices.
+Phase 1 listens for device-list and default-output changes and refreshes stable identity and basic output capabilities. Later routing work will add alive-state, nominal sample-rate, and data-source listeners plus unavailable saved-device reconciliation.
 
-### Audio process discovery
+### Audio process discovery (implemented)
 
-The process service will use public Core Audio process-object APIs available on the deployment target to identify active audio clients. It will map process identity to audit/PID and bundle metadata defensively because processes can terminate during enumeration.
+The discovery service uses public Core Audio process-object APIs to identify clients with running output I/O. It maps process PID and bundle metadata defensively because processes can terminate during enumeration.
 
 ### Process taps and capture
 

@@ -17,7 +17,7 @@ struct SettingsView: View {
                     .foregroundStyle(.secondary)
             }
 
-            Text("FreeFlow is in its initial development stage. This build establishes the native menu bar experience and project foundation; audio discovery, processing, and routing are not implemented yet.")
+            Text("FreeFlow discovers audio output devices and applications currently producing audio. Discovery is read-only; capture, processing, and routing are not implemented yet.")
                 .multilineTextAlignment(.center)
                 .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)

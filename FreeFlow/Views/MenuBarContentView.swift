@@ -3,7 +3,7 @@ import SwiftUI
 
 struct MenuBarContentView: View {
     private let applicationInfo = ApplicationInfo.from()
-    private let engineStatus = AudioEngineStatus.notInitialized
+    @ObservedObject var discoveryStore: AudioDiscoveryStore
 
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
@@ -19,16 +19,15 @@ struct MenuBarContentView: View {
 
             Divider()
 
-            Label(engineStatus.title, systemImage: "waveform.badge.exclamationmark")
+            Label("Read-only audio discovery", systemImage: "waveform.badge.magnifyingglass")
                 .font(.callout)
                 .foregroundStyle(.secondary)
 
-            ContentUnavailableView {
-                Label("No Audio Applications", systemImage: "speaker.slash")
-            } description: {
-                Text("Application audio discovery is planned for the next development phase.")
+            if let errorMessage = discoveryStore.errorMessage {
+                ContentUnavailableView("Discovery Unavailable", systemImage: "exclamationmark.triangle", description: Text(errorMessage))
+            } else {
+                discoveryContent
             }
-            .frame(maxWidth: .infinity, minHeight: 130)
 
             Divider()
 
@@ -45,6 +44,58 @@ struct MenuBarContentView: View {
         }
         .padding(18)
         .frame(width: 380)
+    }
+
+    private var discoveryContent: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            discoverySection(
+                title: "Output Devices",
+                count: discoveryStore.snapshot.outputDevices.count,
+                emptyMessage: "No output devices found"
+            ) {
+                ForEach(discoveryStore.snapshot.outputDevices) { device in
+                    HStack {
+                        Image(systemName: device.isDefault ? "speaker.wave.2.fill" : "speaker.wave.2")
+                        VStack(alignment: .leading, spacing: 1) {
+                            Text(device.name).lineLimit(1)
+                            Text("\(device.transport.rawValue) · \(device.channelCount) ch · \(device.nominalSampleRate, format: .number.precision(.fractionLength(0))) Hz")
+                                .font(.caption)
+                                .foregroundStyle(.secondary)
+                        }
+                    }
+                }
+            }
+
+            discoverySection(
+                title: "Active Audio Applications",
+                count: discoveryStore.snapshot.activeProcesses.count,
+                emptyMessage: "No applications are currently producing audio"
+            ) {
+                ForEach(discoveryStore.snapshot.activeProcesses) { process in
+                    Label(process.name, systemImage: "app")
+                }
+            }
+        }
+        .frame(maxWidth: .infinity, minHeight: 130, maxHeight: 340, alignment: .topLeading)
+    }
+
+    private func discoverySection<Content: View>(
+        title: String,
+        count: Int,
+        emptyMessage: String,
+        @ViewBuilder content: () -> Content
+    ) -> some View {
+        VStack(alignment: .leading, spacing: 7) {
+            Text("\(title) (\(count))")
+                .font(.headline)
+            if count == 0 {
+                Text(emptyMessage)
+                    .font(.callout)
+                    .foregroundStyle(.secondary)
+            } else {
+                content()
+            }
+        }
     }
 }
 

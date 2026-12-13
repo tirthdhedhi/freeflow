@@ -2,6 +2,24 @@
 
 All notable changes to FreeFlow are documented in this file. Versions follow the project phase roadmap and semantic versioning between milestones.
 
+## [0.2.0] — Phase 1
+
+### Added
+
+- Read-only discovery of Core Audio output devices using stable device UIDs.
+- Device name, transport, output channel count, nominal sample rate, and default-device presentation.
+- Discovery of applications with active output audio using public Core Audio process objects.
+- Listener-backed refresh for device/process arrival, removal, and running-output state changes.
+- Main-actor observable discovery state, failure presentation, and deterministic listener teardown.
+- Unit coverage for state lifecycle and errors plus a live Core Audio enumeration smoke test.
+
+### Verification
+
+- Debug build and test build passed.
+- Seven automated tests passed using direct Apple `xctest` execution.
+- `xcodebuild test` remained blocked by the managed environment's test-manager sandbox after successfully compiling the test bundle.
+- Manual built-in/Bluetooth/USB/HDMI hot-plug verification remains pending in `docs/TESTING.md`.
+
 ## [0.1.0] — Phase 0
 
 ### Added
@@ -23,3 +41,4 @@ All notable changes to FreeFlow are documented in this file. Versions follow the
 - Manual UI, appearance, notch, and multi-display verification remained pending and was documented separately; no unverified result was claimed.
 
 [0.1.0]: https://github.com/tirthdhedhi/freeflow/releases/tag/v0.1.0
+[0.2.0]: https://github.com/tirthdhedhi/freeflow/releases/tag/v0.2.0

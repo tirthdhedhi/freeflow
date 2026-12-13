@@ -8,10 +8,10 @@ final class MenuBarController: NSObject, NSWindowDelegate {
     private var globalMouseMonitor: Any?
     private var localEventMonitor: Any?
 
-    override init() {
+    init(discoveryStore: AudioDiscoveryStore) {
         statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
 
-        let hostingView = NSHostingView(rootView: MenuBarContentView())
+        let hostingView = NSHostingView(rootView: MenuBarContentView(discoveryStore: discoveryStore))
         hostingView.sizingOptions = [.intrinsicContentSize]
         let contentSize = hostingView.fittingSize
 

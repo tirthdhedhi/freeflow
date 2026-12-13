@@ -2,11 +2,20 @@
 
 ## Current automated testing
 
-Phase 0 unit tests validate bundle metadata mapping, the honest initial audio-engine status, and panel placement for primary and offset display coordinate spaces. Builds and tests use the shared scheme and project-local `DerivedData/` directory. Future state reducers and format/routing calculations should remain testable without hardware.
+Automated tests validate bundle metadata, initial engine status, panel placement, discovery-store lifecycle, snapshot publication, startup failure handling, and live Core Audio service startup/enumeration/teardown. Builds and tests use the shared scheme and project-local `DerivedData/` directory. The managed environment blocks the standard test manager, so the compiled bundle is also run directly with `xcrun xctest`.
 
 ## Integration testing
 
-Phase 1 adds listener lifecycle tests using real Core Audio enumeration. Later phases require controlled start/stop tests for taps, output units, converters, route replacement, permission outcomes, and teardown. Integration tests must never record buffers to disk.
+Phase 1 includes a real Core Audio enumeration smoke test and fake-backed listener/store lifecycle coverage. Later phases require controlled start/stop tests for taps, output units, converters, route replacement, permission outcomes, and teardown. Integration tests must never record buffers to disk.
+
+## Manual Phase 1 procedure
+
+1. Open the panel and confirm the built-in output appears with its transport, channel count, sample rate, and default indicator.
+2. Start and stop audio in multiple applications; confirm each row appears only while output I/O is active.
+3. Connect and disconnect Bluetooth, USB, and HDMI outputs one at a time; confirm rows update without relaunching.
+4. Change the default output and confirm the default indicator updates after a device-list notification or relaunch.
+5. Confirm discovery causes no system-audio or microphone permission prompt.
+6. Quit and relaunch repeatedly while devices and audio applications are active; confirm clean listener teardown and fresh enumeration.
 
 ## Manual Phase 0 procedure
 

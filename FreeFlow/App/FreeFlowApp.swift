@@ -15,14 +15,20 @@ struct FreeFlowApp: App {
 @MainActor
 final class FreeFlowApplicationDelegate: NSObject, NSApplicationDelegate {
     private var menuBarController: MenuBarController?
+    private var discoveryStore: AudioDiscoveryStore?
 
     func applicationDidFinishLaunching(_ notification: Notification) {
-        menuBarController = MenuBarController()
+        let discoveryStore = AudioDiscoveryStore()
+        self.discoveryStore = discoveryStore
+        menuBarController = MenuBarController(discoveryStore: discoveryStore)
+        discoveryStore.start()
     }
 
     func applicationWillTerminate(_ notification: Notification) {
+        discoveryStore?.stop()
         menuBarController?.shutdown()
         menuBarController = nil
+        discoveryStore = nil
     }
 }
 

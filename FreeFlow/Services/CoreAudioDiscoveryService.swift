@@ -1,0 +1,178 @@
+import AppKit
+import CoreAudio
+import Foundation
+
+@MainActor
+protocol AudioDiscoveryProviding: AnyObject {
+    var onChange: ((AudioDiscoverySnapshot) -> Void)? { get set }
+    func start() throws
+    func stop()
+}
+
+@MainActor
+final class CoreAudioDiscoveryService: AudioDiscoveryProviding {
+    var onChange: ((AudioDiscoverySnapshot) -> Void)?
+
+    private let systemObject = AudioObjectID(kAudioObjectSystemObject)
+    private let listenerQueue = DispatchQueue.main
+    private var isStarted = false
+    private var processListenerIDs = Set<AudioObjectID>()
+
+    private lazy var hardwareListener: AudioObjectPropertyListenerBlock = { [weak self] _, _ in
+        MainActor.assumeIsolated { self?.refresh() }
+    }
+    private lazy var processStateListener: AudioObjectPropertyListenerBlock = { [weak self] _, _ in
+        MainActor.assumeIsolated { self?.refresh() }
+    }
+
+    func start() throws {
+        guard !isStarted else { return }
+        try addSystemListener(selector: kAudioHardwarePropertyDevices)
+        do {
+            try addSystemListener(selector: kAudioHardwarePropertyDefaultOutputDevice)
+            try addSystemListener(selector: kAudioHardwarePropertyProcessObjectList)
+        } catch {
+            removeSystemListener(selector: kAudioHardwarePropertyDevices)
+            removeSystemListener(selector: kAudioHardwarePropertyDefaultOutputDevice)
+            throw error
+        }
+        isStarted = true
+        refresh()
+    }
+
+    func stop() {
+        guard isStarted else { return }
+        removeSystemListener(selector: kAudioHardwarePropertyDevices)
+        removeSystemListener(selector: kAudioHardwarePropertyDefaultOutputDevice)
+        removeSystemListener(selector: kAudioHardwarePropertyProcessObjectList)
+        removeProcessListeners()
+        isStarted = false
+    }
+
+    deinit {
+        MainActor.assumeIsolated { stop() }
+    }
+
+    private func refresh() {
+        guard isStarted else { return }
+        do {
+            let processObjectIDs: [AudioObjectID] = try CoreAudioPropertyReader.array(
+                objectID: systemObject,
+                selector: kAudioHardwarePropertyProcessObjectList
+            )
+            synchronizeProcessListeners(with: Set(processObjectIDs))
+            onChange?(AudioDiscoverySnapshot(
+                outputDevices: try readOutputDevices(),
+                activeProcesses: readActiveProcesses(from: processObjectIDs)
+            ))
+        } catch {
+            // Transient Core Audio races are retried on the next hardware notification.
+        }
+    }
+
+    private func readOutputDevices() throws -> [AudioOutputDevice] {
+        let deviceIDs: [AudioObjectID] = try CoreAudioPropertyReader.array(
+            objectID: systemObject,
+            selector: kAudioHardwarePropertyDevices
+        )
+        let defaultDevice: AudioObjectID = (try? CoreAudioPropertyReader.value(
+            objectID: systemObject,
+            selector: kAudioHardwarePropertyDefaultOutputDevice
+        )) ?? kAudioObjectUnknown
+
+        return deviceIDs.compactMap { deviceID in
+            guard let channelCount = try? CoreAudioPropertyReader.outputChannelCount(deviceID: deviceID),
+                  channelCount > 0,
+                  let uid = try? CoreAudioPropertyReader.string(objectID: deviceID, selector: kAudioDevicePropertyDeviceUID),
+                  let name = try? CoreAudioPropertyReader.string(objectID: deviceID, selector: kAudioObjectPropertyName)
+            else { return nil }
+            let transportValue: UInt32 = (try? CoreAudioPropertyReader.value(
+                objectID: deviceID,
+                selector: kAudioDevicePropertyTransportType
+            )) ?? 0
+            let sampleRate: Float64 = (try? CoreAudioPropertyReader.value(
+                objectID: deviceID,
+                selector: kAudioDevicePropertyNominalSampleRate
+            )) ?? 0
+            return AudioOutputDevice(
+                id: uid,
+                name: name,
+                transport: AudioDeviceTransport(coreAudioValue: transportValue),
+                channelCount: channelCount,
+                nominalSampleRate: sampleRate,
+                isDefault: deviceID == defaultDevice
+            )
+        }
+        .sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
+    }
+
+    private func readActiveProcesses(from objectIDs: [AudioObjectID]) -> [AudioProcess] {
+        objectIDs.compactMap { objectID in
+            let isRunningOutput: UInt32 = (try? CoreAudioPropertyReader.value(
+                objectID: objectID,
+                selector: kAudioProcessPropertyIsRunningOutput
+            )) ?? 0
+            guard isRunningOutput != 0,
+                  let pid: pid_t = try? CoreAudioPropertyReader.value(
+                    objectID: objectID,
+                    selector: kAudioProcessPropertyPID
+                  )
+            else { return nil }
+            let bundleID = try? CoreAudioPropertyReader.string(
+                objectID: objectID,
+                selector: kAudioProcessPropertyBundleID
+            )
+            let runningApplication = NSRunningApplication(processIdentifier: pid)
+            let name = runningApplication?.localizedName
+                ?? bundleID?.split(separator: ".").last.map(String.init)
+                ?? "Process \(pid)"
+            return AudioProcess(
+                id: bundleID.map { "\($0):\(pid)" } ?? "pid:\(pid)",
+                processID: pid,
+                bundleIdentifier: bundleID,
+                name: name
+            )
+        }
+        .sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
+    }
+
+    private func addSystemListener(selector: AudioObjectPropertySelector) throws {
+        var address = propertyAddress(selector: selector)
+        let status = AudioObjectAddPropertyListenerBlock(systemObject, &address, listenerQueue, hardwareListener)
+        guard status == noErr else { throw CoreAudioDiscoveryError.listener(status) }
+    }
+
+    private func removeSystemListener(selector: AudioObjectPropertySelector) {
+        var address = propertyAddress(selector: selector)
+        AudioObjectRemovePropertyListenerBlock(systemObject, &address, listenerQueue, hardwareListener)
+    }
+
+    private func synchronizeProcessListeners(with currentIDs: Set<AudioObjectID>) {
+        for objectID in processListenerIDs.subtracting(currentIDs) { removeProcessListener(objectID) }
+        for objectID in currentIDs.subtracting(processListenerIDs) { addProcessListener(objectID) }
+        processListenerIDs = currentIDs
+    }
+
+    private func addProcessListener(_ objectID: AudioObjectID) {
+        var address = propertyAddress(selector: kAudioProcessPropertyIsRunningOutput)
+        AudioObjectAddPropertyListenerBlock(objectID, &address, listenerQueue, processStateListener)
+    }
+
+    private func removeProcessListener(_ objectID: AudioObjectID) {
+        var address = propertyAddress(selector: kAudioProcessPropertyIsRunningOutput)
+        AudioObjectRemovePropertyListenerBlock(objectID, &address, listenerQueue, processStateListener)
+    }
+
+    private func removeProcessListeners() {
+        processListenerIDs.forEach(removeProcessListener)
+        processListenerIDs.removeAll()
+    }
+
+    private func propertyAddress(selector: AudioObjectPropertySelector) -> AudioObjectPropertyAddress {
+        AudioObjectPropertyAddress(
+            mSelector: selector,
+            mScope: kAudioObjectPropertyScopeGlobal,
+            mElement: kAudioObjectPropertyElementMain
+        )
+    }
+}
