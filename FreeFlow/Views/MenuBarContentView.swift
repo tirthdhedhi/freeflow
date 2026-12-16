@@ -25,8 +25,11 @@ struct MenuBarContentView: View {
         .frame(width: FreeFlowPanelMetrics.width)
         .frame(maxHeight: .infinity)
         .background(FreeFlowColor.panelBackground)
-        .onChange(of: discoveryStore.snapshot.activeProcesses) { _, processes in
-            captureStore.reconcile(activeProcesses: processes)
+        .task {
+            captureStore.reconcile(snapshot: discoveryStore.snapshot)
+        }
+        .onChange(of: discoveryStore.snapshot) { _, snapshot in
+            captureStore.reconcile(snapshot: snapshot)
         }
     }
 
@@ -132,13 +135,7 @@ struct MenuBarContentView: View {
                         gain: controls.gain,
                         isMuted: controls.isMuted,
                         setGain: { captureStore.setGain($0, for: application.processID) },
-                        toggleMute: { captureStore.toggleMute(for: application.processID) },
-                        action: {
-                            captureStore.toggle(
-                                process: application,
-                                outputDevices: discoveryStore.snapshot.outputDevices
-                            )
-                        }
+                        toggleMute: { captureStore.toggleMute(for: application.processID) }
                     )
                 }
             }

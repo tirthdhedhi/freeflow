@@ -1,7 +1,7 @@
 # Progress
 
 - **Current phase:** Phase 2 — Core Audio capture engine (automated implementation complete; permission/audio-path validation pending)
-- **Completed:** Phase 0 foundation; Phase 1 discovery; Phase 1.1 design system; public process-tap/private-aggregate capture lifecycle; real-time pass-through; lock-free callback counters; user-triggered start/stop controls; permission and Core Audio error presentation; automatic process-exit teardown; real-time click-free float gain/mute ramps and functional per-application controls.
+- **Completed:** Phase 0 foundation; Phase 1 discovery; Phase 1.1 design system; public process-tap/private-aggregate capture lifecycle; automatic management without a misleading pass-through toggle; lock-free callback counters; permission and Core Audio error presentation; automatic process-exit teardown; real-time click-free float gain/mute ramps and functional controls.
 - **Pending:** Phase 2 manual system-audio permission and audible pass-through validation; manual light/dark, keyboard/focus, Reduce Motion, multiple-resolution and multi-display review; Phase 1 device arrival/removal matrix across built-in, Bluetooth, USB, and HDMI hardware.
 - **Build status:** Passed (`xcodebuild ... build`). ARM64 bundle and ad-hoc signing completed.
 - **Test status:** 15/15 passed with direct Apple `xctest` (four XCTest and eleven Swift Testing tests), including duplex-aggregate tap selection, interleaved-to-planar channel transport, deterministic PCM pass-through, Float32/Float64 gain/mute ramps, counters, and real Core Audio discovery startup/enumeration/teardown.

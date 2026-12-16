@@ -9,16 +9,12 @@ final class AudioCaptureStore: ObservableObject {
 
     private let session = ProcessTapCaptureSession()
     private var statisticsTimer: Timer?
+    private var attemptedProcessIDs = Set<pid_t>()
 
-    func toggle(process: AudioProcess, outputDevices: [AudioOutputDevice]) {
-        if selectedProcessID == process.processID {
-            stop()
-            return
-        }
-
-        if selectedProcessID != nil {
-            stop()
-        }
+    func start(process: AudioProcess, outputDevices: [AudioOutputDevice]) {
+        guard selectedProcessID != process.processID else { return }
+        if selectedProcessID != nil { stop() }
+        attemptedProcessIDs.insert(process.processID)
 
         guard let outputDevice = outputDevices.first(where: \.isDefault) ?? outputDevices.first else {
             state = .failed(.invalidSelection)
@@ -58,11 +54,20 @@ final class AudioCaptureStore: ObservableObject {
         state = .idle
     }
 
-    func reconcile(activeProcesses: [AudioProcess]) {
-        guard let selectedProcessID,
-              !activeProcesses.contains(where: { $0.processID == selectedProcessID })
+    func reconcile(snapshot: AudioDiscoverySnapshot) {
+        let activeIDs = Set(snapshot.activeProcesses.map(\.processID))
+        attemptedProcessIDs.formIntersection(activeIDs)
+
+        if let selectedProcessID, !activeIDs.contains(selectedProcessID) {
+            stop()
+        }
+
+        guard selectedProcessID == nil,
+              let process = snapshot.activeProcesses.first(where: {
+                  !attemptedProcessIDs.contains($0.processID)
+              })
         else { return }
-        stop()
+        start(process: process, outputDevices: snapshot.outputDevices)
     }
 
     func controls(for processID: pid_t) -> ApplicationAudioControls {

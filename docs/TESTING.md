@@ -7,8 +7,8 @@ Automated tests validate bundle metadata, initial engine status, panel placement
 ## Manual Phase 2 capture procedure
 
 1. Start audio in one application and open FreeFlow; confirm its row appears.
-2. Press the row's play control. On first use, grant FreeFlow access in System Settings > Privacy & Security > Screen & System Audio Recording, then restart capture if macOS requests it.
-3. Confirm the row changes from “Pass-through starting” to an increasing frame count.
+2. FreeFlow should automatically initialize audio management. On first use, grant access in System Settings > Privacy & Security > Screen & System Audio Recording, then relaunch FreeFlow if macOS requests it.
+3. Confirm the row changes to “Volume and mute active” without an extra engine-start control.
 4. Listen for uninterrupted, single-copy playback on the default output: no echo, doubling, distortion, or unexpected level change.
 5. Stop and restart capture repeatedly; confirm normal playback resumes immediately and no stale aggregate device remains in Audio MIDI Setup.
 6. Quit FreeFlow while capture is active, relaunch it, and confirm normal application playback and clean discovery.

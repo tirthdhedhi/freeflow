@@ -18,6 +18,7 @@ All notable changes to FreeFlow are documented in this file. Versions follow the
 - Added sample-aware interleaved/noninterleaved channel conversion between tap and hardware buffer layouts.
 - Built the tap into the aggregate's initial composition, enabled maximum-quality drift compensation, waited for the aggregate to become alive before starting I/O, and zero-filled output buffers before rendering.
 - Hid FreeFlow's private aggregate device and its own render process from discovery results.
+- Removed the misleading play-shaped engine toggle and automatically starts audio management for an active application, keeping volume and mute available without a separate pass-through action.
 
 ### Verification
 

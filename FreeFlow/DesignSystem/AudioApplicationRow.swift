@@ -9,7 +9,6 @@ struct AudioApplicationRow: View {
     let isMuted: Bool
     let setGain: (Double) -> Void
     let toggleMute: () -> Void
-    let action: () -> Void
 
     var body: some View {
         HStack(spacing: FreeFlowSpacing.row) {
@@ -59,21 +58,14 @@ struct AudioApplicationRow: View {
             .help(isMuted ? "Unmute \(application.name)" : "Mute \(application.name)")
             .accessibilityLabel(isMuted ? "Unmute \(application.name)" : "Mute \(application.name)")
 
-            Button(action: action) {
-                Image(systemName: isCaptured ? "stop.fill" : "play.fill")
-                    .frame(width: 18, height: 18)
-            }
-            .buttonStyle(.borderless)
-            .help(isCaptured ? "Stop audio pass-through" : "Start audio pass-through")
-            .accessibilityLabel(isCaptured ? "Stop audio pass-through for \(application.name)" : "Start audio pass-through for \(application.name)")
         }
     }
 
     private var activityDescription: String {
-        guard let captureStatistics else { return "Audio active" }
+        guard let captureStatistics else { return "Preparing audio controls…" }
         if captureStatistics.callbackCount == 0 {
-            return "Pass-through starting…"
+            return "Starting audio controls…"
         }
-        return "Pass-through active · \(captureStatistics.frameCount) frames"
+        return "Volume and mute active"
     }
 }
