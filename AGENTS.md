@@ -4,7 +4,7 @@
 
 FreeFlow (`dev.tirthdhedhi.freeflow`) is a native macOS 15+ menu bar app, currently version 0.2.1, built with Swift 6 for Apple Silicon. Its purpose is local, granular per-application audio control and routing. The product must be independently designed; never copy code, assets, text, or proprietary behavior from competing applications.
 
-Phase 1 is the current approved scope. Do not implement Phase 2 or later without explicit user approval. Never claim a feature, test result, visual check, hardware result, or API behavior that was not verified.
+All roadmap phases through production readiness are approved for autonomous implementation. Continue across phase boundaries after successful implementation and validation; pause only for genuine permission, hardware, authentication, destructive-operation, signing/notarization, or irresolvable architectural blockers. Never claim a feature, test result, visual check, hardware result, or API behavior that was not verified.
 
 ## Architecture and engineering
 
@@ -36,7 +36,7 @@ Add meaningful unit coverage for nontrivial model and state logic. Hardware/audi
 
 ## Development workflow
 
-Inspect before editing; preserve unrelated work; build frequently; resolve relevant warnings; update README, architecture, roadmap, progress, testing, and changelog documents when behavior or decisions change. Stop at phase boundaries for approval.
+Inspect before editing; preserve unrelated work; build frequently; resolve relevant warnings; update README, architecture, roadmap, progress, testing, and changelog documents when behavior or decisions change. Continue automatically across phase boundaries under the standing all-phases approval.
 
 ### Git workflow
 
@@ -74,12 +74,14 @@ Do not tag a phase as complete when essential acceptance criteria remain unverif
 
 - Phase 0: v0.1.0
 - Phase 1: v0.2.0
+- Phase 1.1: v0.2.1
 - Phase 2: v0.3.0
 - Phase 3: v0.4.0
 - Phase 4: v0.5.0
 - Phase 5: v0.6.0
 - Phase 6: v0.7.0
 - Phase 7: v0.8.0
+- Release candidates: v1.0.0-rc.1 and subsequent verified candidates
 - Phase 8: v1.0.0
 
 Use patch versions for bug fixes between milestones. Keep the Xcode marketing version, bundle metadata, Git tags, and changelog consistent.
