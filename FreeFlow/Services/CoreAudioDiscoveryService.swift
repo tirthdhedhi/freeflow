@@ -86,6 +86,7 @@ final class CoreAudioDiscoveryService: AudioDiscoveryProviding {
             guard let channelCount = try? CoreAudioPropertyReader.outputChannelCount(deviceID: deviceID),
                   channelCount > 0,
                   let uid = try? CoreAudioPropertyReader.string(objectID: deviceID, selector: kAudioDevicePropertyDeviceUID),
+                  !uid.hasPrefix("dev.tirthdhedhi.freeflow.capture."),
                   let name = try? CoreAudioPropertyReader.string(objectID: deviceID, selector: kAudioObjectPropertyName)
             else { return nil }
             let transportValue: UInt32 = (try? CoreAudioPropertyReader.value(
@@ -120,6 +121,7 @@ final class CoreAudioDiscoveryService: AudioDiscoveryProviding {
                     selector: kAudioProcessPropertyPID
                   )
             else { return nil }
+            guard pid != ProcessInfo.processInfo.processIdentifier else { return nil }
             let bundleID = try? CoreAudioPropertyReader.string(
                 objectID: objectID,
                 selector: kAudioProcessPropertyBundleID

@@ -52,4 +52,38 @@ struct RealtimeAudioPassThroughTests {
         #expect(AudioCaptureFailure.invalidSelection.description.contains("unavailable"))
         #expect(AudioCaptureFailure.permissionDenied.description.contains("Privacy & Security"))
     }
+
+    @Test func selectsTapSuffixAfterPhysicalDeviceInput() {
+        let microphone = UnsafeMutablePointer<Float>.allocate(capacity: 2)
+        let tap = UnsafeMutablePointer<Float>.allocate(capacity: 2)
+        let destination = UnsafeMutablePointer<Float>.allocate(capacity: 2)
+        defer {
+            microphone.deallocate()
+            tap.deallocate()
+            destination.deallocate()
+        }
+        microphone.initialize(repeating: 0, count: 2)
+        tap.initialize(from: [0.4, -0.4], count: 2)
+        destination.initialize(repeating: 0, count: 2)
+
+        let inputSize = MemoryLayout<AudioBufferList>.size + MemoryLayout<AudioBuffer>.size
+        let inputRaw = UnsafeMutableRawPointer.allocate(byteCount: inputSize, alignment: MemoryLayout<AudioBufferList>.alignment)
+        defer { inputRaw.deallocate() }
+        let input = inputRaw.bindMemory(to: AudioBufferList.self, capacity: 1)
+        input.pointee.mNumberBuffers = 2
+        let inputBuffers = UnsafeMutableAudioBufferListPointer(input)
+        inputBuffers[0] = AudioBuffer(mNumberChannels: 1, mDataByteSize: 8, mData: microphone)
+        inputBuffers[1] = AudioBuffer(mNumberChannels: 2, mDataByteSize: 8, mData: tap)
+
+        var output = AudioBufferList(
+            mNumberBuffers: 1,
+            mBuffers: AudioBuffer(mNumberChannels: 2, mDataByteSize: 8, mData: destination)
+        )
+        let counters = RealtimeAudioCounters()
+        withUnsafeMutablePointer(to: &output) {
+            RealtimeAudioPassThrough.copy(input: UnsafePointer(input), output: $0, bytesPerFrame: 8, counters: counters)
+        }
+        #expect(destination[0] == 0.4)
+        #expect(destination[1] == -0.4)
+    }
 }
