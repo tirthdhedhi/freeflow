@@ -119,6 +119,7 @@ final class ProcessTapCaptureSession {
     private func createIOProc() throws {
         let counters = counters
         guard let gainProcessor else { throw AudioCaptureFailure.unsupportedFormat }
+        let bytesPerSample = format.mBitsPerChannel / 8
         let bytesPerFrame = format.mBytesPerFrame
         var createdIOProc: AudioDeviceIOProcID?
         let status = AudioDeviceCreateIOProcIDWithBlock(&createdIOProc, aggregateDeviceID, nil) {
@@ -126,7 +127,7 @@ final class ProcessTapCaptureSession {
             RealtimeAudioPassThrough.copy(
                 input: inputData,
                 output: outputData,
-                bytesPerFrame: bytesPerFrame,
+                bytesPerSample: bytesPerSample,
                 counters: counters
             )
             gainProcessor.process(outputData, frameCount: inputData.pointee.mBuffers.mDataByteSize / max(1, bytesPerFrame))

@@ -15,11 +15,12 @@ All notable changes to FreeFlow are documented in this file. Versions follow the
 ### Fixed
 
 - Selected the process-tap input streams after physical-device input streams in duplex aggregate devices, preventing silent pass-through.
+- Added sample-aware interleaved/noninterleaved channel conversion between tap and hardware buffer layouts.
 - Hid FreeFlow's private aggregate device and its own render process from discovery results.
 
 ### Verification
 
-- Debug application and test builds passed; 14 automated tests passed using direct Apple `xctest` execution.
+- Debug application and test builds passed; 15 automated tests passed using direct Apple `xctest` execution.
 - End-to-end permission, audible pass-through, and duplicate-playback validation remains pending before v0.3.0 is tagged.
 
 ## [0.2.1] — Phase 1.1

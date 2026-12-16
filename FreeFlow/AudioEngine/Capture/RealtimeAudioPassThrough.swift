@@ -28,29 +28,79 @@ enum RealtimeAudioPassThrough {
     static func copy(
         input: UnsafePointer<AudioBufferList>,
         output: UnsafeMutablePointer<AudioBufferList>,
-        bytesPerFrame: UInt32,
+        bytesPerSample: UInt32,
         counters: RealtimeAudioCounters
     ) {
         let inputBuffers = UnsafeMutableAudioBufferListPointer(UnsafeMutablePointer(mutating: input))
         let outputBuffers = UnsafeMutableAudioBufferListPointer(output)
-        let bufferCount = min(inputBuffers.count, outputBuffers.count)
-        // An aggregate that contains a duplex physical device places that device's
-        // input streams before the process tap. The tap streams are the suffix.
-        let inputOffset = inputBuffers.count - bufferCount
-        var copiedFrames: UInt64 = 0
+        guard bytesPerSample > 0, !inputBuffers.isEmpty, !outputBuffers.isEmpty else {
+            counters.record(frames: 0)
+            return
+        }
 
-        for index in 0..<bufferCount {
-            let inputIndex = inputOffset + index
-            guard let source = inputBuffers[inputIndex].mData,
-                  let destination = outputBuffers[index].mData
-            else { continue }
-            let byteCount = min(inputBuffers[inputIndex].mDataByteSize, outputBuffers[index].mDataByteSize)
-            memcpy(destination, source, Int(byteCount))
-            if bytesPerFrame > 0 {
-                copiedFrames = max(copiedFrames, UInt64(byteCount / bytesPerFrame))
+        let outputChannels = outputBuffers.reduce(0) { $0 + Int($1.mNumberChannels) }
+        var inputOffset = inputBuffers.count
+        var selectedChannels = 0
+        while inputOffset > 0, selectedChannels < outputChannels {
+            inputOffset -= 1
+            selectedChannels += Int(inputBuffers[inputOffset].mNumberChannels)
+        }
+
+        var frameCount = Int.max
+        for index in inputOffset..<inputBuffers.count {
+            let buffer = inputBuffers[index]
+            let stride = Int(bytesPerSample) * max(1, Int(buffer.mNumberChannels))
+            frameCount = min(frameCount, Int(buffer.mDataByteSize) / stride)
+        }
+        for buffer in outputBuffers {
+            let stride = Int(bytesPerSample) * max(1, Int(buffer.mNumberChannels))
+            frameCount = min(frameCount, Int(buffer.mDataByteSize) / stride)
+        }
+        guard frameCount != Int.max, frameCount > 0 else {
+            counters.record(frames: 0)
+            return
+        }
+
+        for frame in 0..<frameCount {
+            var channel = 0
+            for outputBuffer in outputBuffers {
+                guard let destination = outputBuffer.mData else { continue }
+                let destinationChannels = Int(outputBuffer.mNumberChannels)
+                for destinationChannel in 0..<destinationChannels {
+                    if let source = samplePointer(
+                        buffers: inputBuffers,
+                        offset: inputOffset,
+                        frame: frame,
+                        channel: channel,
+                        bytesPerSample: Int(bytesPerSample)
+                    ) {
+                        let destinationOffset = (frame * destinationChannels + destinationChannel) * Int(bytesPerSample)
+                        memcpy(destination.advanced(by: destinationOffset), source, Int(bytesPerSample))
+                    }
+                    channel += 1
+                }
             }
         }
 
-        counters.record(frames: copiedFrames)
+        counters.record(frames: UInt64(frameCount))
+    }
+
+    private static func samplePointer(
+        buffers: UnsafeMutableAudioBufferListPointer,
+        offset: Int,
+        frame: Int,
+        channel: Int,
+        bytesPerSample: Int
+    ) -> UnsafeMutableRawPointer? {
+        var remainingChannel = channel
+        for index in offset..<buffers.count {
+            let buffer = buffers[index]
+            let channels = Int(buffer.mNumberChannels)
+            if remainingChannel < channels, let data = buffer.mData {
+                return data.advanced(by: (frame * channels + remainingChannel) * bytesPerSample)
+            }
+            remainingChannel -= channels
+        }
+        return nil
     }
 }

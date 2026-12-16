@@ -36,7 +36,7 @@ struct RealtimeAudioPassThroughTests {
                 RealtimeAudioPassThrough.copy(
                     input: inputPointer,
                     output: outputPointer,
-                    bytesPerFrame: UInt32(2 * MemoryLayout<Float>.size),
+                    bytesPerSample: UInt32(MemoryLayout<Float>.size),
                     counters: counters
                 )
             }
@@ -81,9 +81,33 @@ struct RealtimeAudioPassThroughTests {
         )
         let counters = RealtimeAudioCounters()
         withUnsafeMutablePointer(to: &output) {
-            RealtimeAudioPassThrough.copy(input: UnsafePointer(input), output: $0, bytesPerFrame: 8, counters: counters)
+            RealtimeAudioPassThrough.copy(input: UnsafePointer(input), output: $0, bytesPerSample: 4, counters: counters)
         }
         #expect(destination[0] == 0.4)
         #expect(destination[1] == -0.4)
+    }
+
+    @Test func deinterleavesStereoTapForSeparateHardwareBuffers() {
+        let tap = UnsafeMutablePointer<Float>.allocate(capacity: 4)
+        let left = UnsafeMutablePointer<Float>.allocate(capacity: 2)
+        let right = UnsafeMutablePointer<Float>.allocate(capacity: 2)
+        defer { tap.deallocate(); left.deallocate(); right.deallocate() }
+        tap.initialize(from: [0.1, -0.1, 0.2, -0.2], count: 4)
+        left.initialize(repeating: 0, count: 2)
+        right.initialize(repeating: 0, count: 2)
+        var input = AudioBufferList(mNumberBuffers: 1, mBuffers: AudioBuffer(mNumberChannels: 2, mDataByteSize: 16, mData: tap))
+        let outputSize = MemoryLayout<AudioBufferList>.size + MemoryLayout<AudioBuffer>.size
+        let raw = UnsafeMutableRawPointer.allocate(byteCount: outputSize, alignment: MemoryLayout<AudioBufferList>.alignment)
+        defer { raw.deallocate() }
+        let output = raw.bindMemory(to: AudioBufferList.self, capacity: 1)
+        output.pointee.mNumberBuffers = 2
+        let buffers = UnsafeMutableAudioBufferListPointer(output)
+        buffers[0] = AudioBuffer(mNumberChannels: 1, mDataByteSize: 8, mData: left)
+        buffers[1] = AudioBuffer(mNumberChannels: 1, mDataByteSize: 8, mData: right)
+        withUnsafePointer(to: &input) {
+            RealtimeAudioPassThrough.copy(input: $0, output: output, bytesPerSample: 4, counters: RealtimeAudioCounters())
+        }
+        #expect([left[0], left[1]] == [0.1, 0.2])
+        #expect([right[0], right[1]] == [-0.1, -0.2])
     }
 }
