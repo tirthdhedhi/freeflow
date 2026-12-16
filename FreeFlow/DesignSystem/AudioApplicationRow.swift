@@ -3,6 +3,9 @@ import SwiftUI
 
 struct AudioApplicationRow: View {
     let application: AudioProcess
+    let isCaptured: Bool
+    let captureStatistics: AudioCaptureStatistics?
+    let action: () -> Void
 
     var body: some View {
         HStack(spacing: FreeFlowSpacing.row) {
@@ -27,18 +30,28 @@ struct AudioApplicationRow: View {
                     .foregroundStyle(FreeFlowColor.primaryText)
                     .lineLimit(2)
                     .truncationMode(.middle)
-                Text("Audio active")
+                Text(activityDescription)
                     .font(FreeFlowTypography.secondary)
                     .foregroundStyle(FreeFlowColor.secondaryText)
             }
 
             Spacer(minLength: FreeFlowSpacing.compact)
 
-            Image(systemName: "waveform")
-                .foregroundStyle(FreeFlowColor.success)
-                .accessibilityHidden(true)
+            Button(action: action) {
+                Image(systemName: isCaptured ? "stop.fill" : "play.fill")
+                    .frame(width: 18, height: 18)
+            }
+            .buttonStyle(.borderless)
+            .help(isCaptured ? "Stop audio pass-through" : "Start audio pass-through")
+            .accessibilityLabel(isCaptured ? "Stop audio pass-through for \(application.name)" : "Start audio pass-through for \(application.name)")
         }
-        .accessibilityElement(children: .combine)
-        .accessibilityLabel("\(application.name), audio active")
+    }
+
+    private var activityDescription: String {
+        guard let captureStatistics else { return "Audio active" }
+        if captureStatistics.callbackCount == 0 {
+            return "Pass-through starting…"
+        }
+        return "Pass-through active · \(captureStatistics.frameCount) frames"
     }
 }

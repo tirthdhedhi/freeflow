@@ -1,0 +1,136 @@
+import AudioToolbox
+import CoreAudio
+import Foundation
+
+final class ProcessTapCaptureSession {
+    private(set) var format = AudioStreamBasicDescription()
+
+    private var tapID = AudioObjectID(kAudioObjectUnknown)
+    private var aggregateDeviceID = AudioObjectID(kAudioObjectUnknown)
+    private var ioProcID: AudioDeviceIOProcID?
+    private let counters = RealtimeAudioCounters()
+    private var started = false
+
+    deinit {
+        stop()
+    }
+
+    func start(selection: AudioCaptureSelection) throws {
+        guard !started,
+              selection.processObjectID != kAudioObjectUnknown,
+              !selection.outputDeviceUID.isEmpty
+        else { throw AudioCaptureFailure.invalidSelection }
+
+        counters.reset()
+
+        let tapDescription = CATapDescription(
+            processes: [selection.processObjectID],
+            deviceUID: selection.outputDeviceUID,
+            stream: 0
+        )
+        tapDescription.name = "FreeFlow \(selection.processID)"
+        tapDescription.uuid = UUID()
+        tapDescription.isPrivate = true
+        tapDescription.muteBehavior = .mutedWhenTapped
+
+        var createdTap = AudioObjectID(kAudioObjectUnknown)
+        try check(AudioHardwareCreateProcessTap(tapDescription, &createdTap), operation: "Create process tap")
+        tapID = createdTap
+
+        do {
+            format = try CoreAudioPropertyReader.value(objectID: tapID, selector: kAudioTapPropertyFormat)
+            let tapUID = try CoreAudioPropertyReader.string(objectID: tapID, selector: kAudioTapPropertyUID)
+            try createAggregateDevice(outputDeviceUID: selection.outputDeviceUID, tapUID: tapUID)
+            try createIOProc()
+            try check(AudioDeviceStart(aggregateDeviceID, ioProcID), operation: "Start capture I/O")
+            started = true
+        } catch {
+            stop()
+            throw error
+        }
+    }
+
+    func stop() {
+        if aggregateDeviceID != kAudioObjectUnknown, let ioProcID {
+            if started { AudioDeviceStop(aggregateDeviceID, ioProcID) }
+            AudioDeviceDestroyIOProcID(aggregateDeviceID, ioProcID)
+            self.ioProcID = nil
+        }
+        started = false
+        if aggregateDeviceID != kAudioObjectUnknown {
+            AudioHardwareDestroyAggregateDevice(aggregateDeviceID)
+            aggregateDeviceID = kAudioObjectUnknown
+        }
+        if tapID != kAudioObjectUnknown {
+            AudioHardwareDestroyProcessTap(tapID)
+            tapID = kAudioObjectUnknown
+        }
+    }
+
+    func statistics() -> AudioCaptureStatistics {
+        let snapshot = counters.snapshot()
+        return AudioCaptureStatistics(
+            callbackCount: snapshot.callbackCount,
+            frameCount: snapshot.frameCount,
+            sampleRate: format.mSampleRate,
+            channelCount: format.mChannelsPerFrame
+        )
+    }
+
+    private func createAggregateDevice(outputDeviceUID: String, tapUID: String) throws {
+        let description: [String: Any] = [
+            kAudioAggregateDeviceNameKey: "FreeFlow Private Capture",
+            kAudioAggregateDeviceUIDKey: "dev.tirthdhedhi.freeflow.capture.\(UUID().uuidString)",
+            kAudioAggregateDeviceIsPrivateKey: true,
+            kAudioAggregateDeviceTapAutoStartKey: true,
+            kAudioAggregateDeviceMainSubDeviceKey: outputDeviceUID,
+            kAudioAggregateDeviceSubDeviceListKey: [[kAudioSubDeviceUIDKey: outputDeviceUID]]
+        ]
+        var createdDevice = AudioObjectID(kAudioObjectUnknown)
+        try check(
+            AudioHardwareCreateAggregateDevice(description as CFDictionary, &createdDevice),
+            operation: "Create private aggregate device"
+        )
+        aggregateDeviceID = createdDevice
+
+        var address = AudioObjectPropertyAddress(
+            mSelector: kAudioAggregateDevicePropertyTapList,
+            mScope: kAudioObjectPropertyScopeGlobal,
+            mElement: kAudioObjectPropertyElementMain
+        )
+        var tapList: CFArray = [tapUID] as CFArray
+        let size = UInt32(MemoryLayout<CFArray>.size)
+        let status = withUnsafePointer(to: &tapList) {
+            AudioObjectSetPropertyData(aggregateDeviceID, &address, 0, nil, size, $0)
+        }
+        try check(status, operation: "Attach tap to aggregate device")
+    }
+
+    private func createIOProc() throws {
+        let counters = counters
+        let bytesPerFrame = format.mBytesPerFrame
+        var createdIOProc: AudioDeviceIOProcID?
+        let status = AudioDeviceCreateIOProcIDWithBlock(&createdIOProc, aggregateDeviceID, nil) {
+            _, inputData, _, outputData, _ in
+            RealtimeAudioPassThrough.copy(
+                input: inputData,
+                output: outputData,
+                bytesPerFrame: bytesPerFrame,
+                counters: counters
+            )
+        }
+        try check(status, operation: "Create capture I/O callback")
+        guard let createdIOProc else {
+            throw AudioCaptureFailure.coreAudio(
+                operation: "Create capture I/O callback",
+                status: kAudioHardwareUnspecifiedError
+            )
+        }
+        ioProcID = createdIOProc
+    }
+
+    private func check(_ status: OSStatus, operation: String) throws {
+        guard status != kAudioDevicePermissionsError else { throw AudioCaptureFailure.permissionDenied }
+        guard status == noErr else { throw AudioCaptureFailure.coreAudio(operation: operation, status: status) }
+    }
+}

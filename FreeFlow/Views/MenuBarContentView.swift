@@ -4,6 +4,7 @@ import SwiftUI
 struct MenuBarContentView: View {
     private let applicationInfo = ApplicationInfo.from()
     @ObservedObject var discoveryStore: AudioDiscoveryStore
+    @ObservedObject var captureStore: AudioCaptureStore
 
     var body: some View {
         VStack(spacing: 0) {
@@ -24,6 +25,9 @@ struct MenuBarContentView: View {
         .frame(width: FreeFlowPanelMetrics.width)
         .frame(maxHeight: .infinity)
         .background(FreeFlowColor.panelBackground)
+        .onChange(of: discoveryStore.snapshot.activeProcesses) { _, processes in
+            captureStore.reconcile(activeProcesses: processes)
+        }
     }
 
     private var header: some View {
@@ -109,12 +113,38 @@ struct MenuBarContentView: View {
 
     private var activeApplicationsSection: some View {
         FreeFlowSection(title: "Active Applications", count: discoveryStore.snapshot.activeProcesses.count) {
+            if case let .failed(failure) = captureStore.state {
+                Label(failure.description, systemImage: "exclamationmark.triangle.fill")
+                    .font(FreeFlowTypography.secondary)
+                    .foregroundStyle(FreeFlowColor.error)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityLabel("Audio capture error: \(failure.description)")
+            }
             if discoveryStore.snapshot.activeProcesses.isEmpty {
                 emptyState(icon: "waveform.slash", title: "No active audio", detail: "Applications appear here while producing sound.")
             } else {
-                ForEach(discoveryStore.snapshot.activeProcesses) { AudioApplicationRow(application: $0) }
+                ForEach(discoveryStore.snapshot.activeProcesses) { application in
+                    AudioApplicationRow(
+                        application: application,
+                        isCaptured: captureStore.selectedProcessID == application.processID,
+                        captureStatistics: captureStatistics(for: application),
+                        action: {
+                            captureStore.toggle(
+                                process: application,
+                                outputDevices: discoveryStore.snapshot.outputDevices
+                            )
+                        }
+                    )
+                }
             }
         }
+    }
+
+    private func captureStatistics(for application: AudioProcess) -> AudioCaptureStatistics? {
+        guard captureStore.selectedProcessID == application.processID,
+              case let .running(statistics) = captureStore.state
+        else { return nil }
+        return statistics
     }
 
     private func emptyState(icon: String, title: String, detail: String) -> some View {

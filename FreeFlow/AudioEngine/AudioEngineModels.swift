@@ -1,0 +1,40 @@
+import CoreAudio
+import Foundation
+
+enum AudioCaptureState: Equatable, Sendable {
+    case idle
+    case preparing
+    case running(AudioCaptureStatistics)
+    case stopping
+    case failed(AudioCaptureFailure)
+}
+
+struct AudioCaptureStatistics: Equatable, Sendable {
+    let callbackCount: UInt64
+    let frameCount: UInt64
+    let sampleRate: Double
+    let channelCount: UInt32
+}
+
+enum AudioCaptureFailure: Error, Equatable, Sendable, CustomStringConvertible {
+    case invalidSelection
+    case permissionDenied
+    case coreAudio(operation: String, status: OSStatus)
+
+    var description: String {
+        switch self {
+        case .invalidSelection:
+            "The selected application or output device is unavailable."
+        case .permissionDenied:
+            "System Audio Recording permission was denied. Enable FreeFlow in System Settings > Privacy & Security > Screen & System Audio Recording."
+        case let .coreAudio(operation, status):
+            "\(operation) failed with Core Audio status \(status)."
+        }
+    }
+}
+
+struct AudioCaptureSelection: Equatable, Sendable {
+    let processObjectID: AudioObjectID
+    let processID: pid_t
+    let outputDeviceUID: String
+}

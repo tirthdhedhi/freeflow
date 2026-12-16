@@ -11,11 +11,14 @@ final class MenuBarController: NSObject, NSWindowDelegate {
     private var localEventMonitor: Any?
     private var cancellables = Set<AnyCancellable>()
 
-    init(discoveryStore: AudioDiscoveryStore) {
+    init(discoveryStore: AudioDiscoveryStore, captureStore: AudioCaptureStore) {
         self.discoveryStore = discoveryStore
         statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
 
-        let hostingView = NSHostingView(rootView: MenuBarContentView(discoveryStore: discoveryStore))
+        let hostingView = NSHostingView(rootView: MenuBarContentView(
+            discoveryStore: discoveryStore,
+            captureStore: captureStore
+        ))
         hostingView.sizingOptions = []
         let contentSize = NSSize(
             width: FreeFlowPanelMetrics.width,

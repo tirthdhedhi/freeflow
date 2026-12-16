@@ -130,6 +130,7 @@ final class CoreAudioDiscoveryService: AudioDiscoveryProviding {
                 ?? "Process \(pid)"
             return AudioProcess(
                 id: bundleID.map { "\($0):\(pid)" } ?? "pid:\(pid)",
+                audioObjectID: objectID,
                 processID: pid,
                 bundleIdentifier: bundleID,
                 name: name

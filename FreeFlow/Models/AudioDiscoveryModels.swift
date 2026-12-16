@@ -40,6 +40,7 @@ enum AudioDeviceTransport: String, Equatable, Sendable {
 
 struct AudioProcess: Identifiable, Equatable, Sendable {
     let id: String
+    let audioObjectID: AudioObjectID
     let processID: pid_t
     let bundleIdentifier: String?
     let name: String

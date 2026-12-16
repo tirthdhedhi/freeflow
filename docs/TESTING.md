@@ -2,7 +2,17 @@
 
 ## Current automated testing
 
-Automated tests validate bundle metadata, initial engine status, panel placement, adaptive height growth, usable-screen constraints, discovery-store lifecycle/refresh, snapshot publication, startup failure handling, and live Core Audio service startup/enumeration/teardown. Builds and tests use the shared scheme and project-local `DerivedData/` directory. The managed environment blocks the standard test manager, so the compiled bundle is also run directly with `xcrun xctest`.
+Automated tests validate bundle metadata, initial engine status, panel placement, adaptive height growth, usable-screen constraints, discovery-store lifecycle/refresh, snapshot publication, startup failure handling, live Core Audio service startup/enumeration/teardown, byte-exact PCM pass-through, lock-free callback/frame accounting, and actionable capture failures. Builds and tests use the shared scheme. The managed environment blocks the standard test manager, so the compiled bundle is also run directly with `xcrun xctest`.
+
+## Manual Phase 2 capture procedure
+
+1. Start audio in one application and open FreeFlow; confirm its row appears.
+2. Press the row's play control. On first use, grant FreeFlow access in System Settings > Privacy & Security > Screen & System Audio Recording, then restart capture if macOS requests it.
+3. Confirm the row changes from “Pass-through starting” to an increasing frame count.
+4. Listen for uninterrupted, single-copy playback on the default output: no echo, doubling, distortion, or unexpected level change.
+5. Stop and restart capture repeatedly; confirm normal playback resumes immediately and no stale aggregate device remains in Audio MIDI Setup.
+6. Quit FreeFlow while capture is active, relaunch it, and confirm normal application playback and clean discovery.
+7. Repeat denial, process termination, default-output changes, silence, and 44.1/48/96 kHz cases where hardware permits. Record outcomes without recording audio content.
 
 ## Manual Phase 1.1 interface matrix
 
