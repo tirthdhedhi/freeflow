@@ -9,6 +9,7 @@ final class ProcessTapCaptureSession {
     private var aggregateDeviceID = AudioObjectID(kAudioObjectUnknown)
     private var ioProcID: AudioDeviceIOProcID?
     private let counters = RealtimeAudioCounters()
+    private var gainProcessor: RealtimeGainProcessor?
     private var started = false
 
     deinit {
@@ -39,6 +40,10 @@ final class ProcessTapCaptureSession {
 
         do {
             format = try CoreAudioPropertyReader.value(objectID: tapID, selector: kAudioTapPropertyFormat)
+            guard let gainProcessor = RealtimeGainProcessor(format: format) else {
+                throw AudioCaptureFailure.unsupportedFormat
+            }
+            self.gainProcessor = gainProcessor
             let tapUID = try CoreAudioPropertyReader.string(objectID: tapID, selector: kAudioTapPropertyUID)
             try createAggregateDevice(outputDeviceUID: selection.outputDeviceUID, tapUID: tapUID)
             try createIOProc()
@@ -65,6 +70,11 @@ final class ProcessTapCaptureSession {
             AudioHardwareDestroyProcessTap(tapID)
             tapID = kAudioObjectUnknown
         }
+        gainProcessor = nil
+    }
+
+    func setGain(_ gain: Double, muted: Bool) {
+        gainProcessor?.setGain(gain, muted: muted)
     }
 
     func statistics() -> AudioCaptureStatistics {
@@ -108,6 +118,7 @@ final class ProcessTapCaptureSession {
 
     private func createIOProc() throws {
         let counters = counters
+        guard let gainProcessor else { throw AudioCaptureFailure.unsupportedFormat }
         let bytesPerFrame = format.mBytesPerFrame
         var createdIOProc: AudioDeviceIOProcID?
         let status = AudioDeviceCreateIOProcIDWithBlock(&createdIOProc, aggregateDeviceID, nil) {
@@ -118,6 +129,7 @@ final class ProcessTapCaptureSession {
                 bytesPerFrame: bytesPerFrame,
                 counters: counters
             )
+            gainProcessor.process(outputData, frameCount: inputData.pointee.mBuffers.mDataByteSize / max(1, bytesPerFrame))
         }
         try check(status, operation: "Create capture I/O callback")
         guard let createdIOProc else {

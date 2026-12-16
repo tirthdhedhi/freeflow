@@ -42,9 +42,9 @@ The initial implementation supports one selected process and the default output 
 
 The control plane configures immutable graph state outside callbacks. The data plane receives noninterleaved or interleaved PCM, applies precomputed gain ramps and mute, and writes to bounded output paths. Buffers, converters, and routing tables are allocated before rendering.
 
-### Volume and mute
+### Volume and mute (Phase 3 processing implemented)
 
-Per-application gain will use click-free ramps. Mute is represented as a target gain, avoiding separate discontinuous behavior. UI values are normalized; the processing layer owns conversion and smoothing.
+`RealtimeGainProcessor` consumes an atomic normalized target and applies a bounded linear ramp to Float32 or Float64 PCM. Mute is represented as a zero target gain, avoiding separate discontinuous behavior. Each discovered process has independent in-memory UI control state; the selected Phase 2 pass-through session consumes that process's state. Concurrent per-application capture isolation remains an end-to-end validation and later graph-expansion task.
 
 ### Routing and device-specific mixing
 

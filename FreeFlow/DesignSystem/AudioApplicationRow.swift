@@ -5,6 +5,10 @@ struct AudioApplicationRow: View {
     let application: AudioProcess
     let isCaptured: Bool
     let captureStatistics: AudioCaptureStatistics?
+    let gain: Double
+    let isMuted: Bool
+    let setGain: (Double) -> Void
+    let toggleMute: () -> Void
     let action: () -> Void
 
     var body: some View {
@@ -36,6 +40,24 @@ struct AudioApplicationRow: View {
             }
 
             Spacer(minLength: FreeFlowSpacing.compact)
+
+            Slider(
+                value: Binding(get: { gain }, set: setGain),
+                in: 0...1
+            )
+            .frame(width: 64)
+            .disabled(!isCaptured)
+            .accessibilityLabel("Volume for \(application.name)")
+            .accessibilityValue("\(Int(gain * 100)) percent")
+
+            Button(action: toggleMute) {
+                Image(systemName: isMuted ? "speaker.slash.fill" : "speaker.wave.2.fill")
+                    .frame(width: 18, height: 18)
+            }
+            .buttonStyle(.borderless)
+            .disabled(!isCaptured)
+            .help(isMuted ? "Unmute \(application.name)" : "Mute \(application.name)")
+            .accessibilityLabel(isMuted ? "Unmute \(application.name)" : "Mute \(application.name)")
 
             Button(action: action) {
                 Image(systemName: isCaptured ? "stop.fill" : "play.fill")

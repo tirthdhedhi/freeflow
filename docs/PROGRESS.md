@@ -1,10 +1,10 @@
 # Progress
 
 - **Current phase:** Phase 2 — Core Audio capture engine (automated implementation complete; permission/audio-path validation pending)
-- **Completed:** Phase 0 foundation; Phase 1 discovery; Phase 1.1 design system; public process-tap/private-aggregate capture lifecycle; real-time pass-through; lock-free callback counters; user-triggered start/stop controls; permission and Core Audio error presentation; automatic process-exit teardown.
+- **Completed:** Phase 0 foundation; Phase 1 discovery; Phase 1.1 design system; public process-tap/private-aggregate capture lifecycle; real-time pass-through; lock-free callback counters; user-triggered start/stop controls; permission and Core Audio error presentation; automatic process-exit teardown; real-time click-free float gain/mute ramps and functional per-application controls.
 - **Pending:** Phase 2 manual system-audio permission and audible pass-through validation; manual light/dark, keyboard/focus, Reduce Motion, multiple-resolution and multi-display review; Phase 1 device arrival/removal matrix across built-in, Bluetooth, USB, and HDMI hardware.
 - **Build status:** Passed (`xcodebuild ... build`). ARM64 bundle and ad-hoc signing completed.
-- **Test status:** 11/11 passed with direct Apple `xctest` (four XCTest and seven Swift Testing tests), including deterministic PCM pass-through/counter coverage and real Core Audio discovery startup/enumeration/teardown. The shared scheme's test build passes; this managed session still blocks `xcodebuild test` from connecting to `com.apple.testmanagerd.control`.
+- **Test status:** 13/13 passed with direct Apple `xctest` (four XCTest and nine Swift Testing tests), including deterministic PCM pass-through, Float32/Float64 gain/mute ramps, counters, and real Core Audio discovery startup/enumeration/teardown. The shared scheme's test build passes; this managed session still blocks `xcodebuild test` from connecting to `com.apple.testmanagerd.control`.
 - **Known issues:** First capture requires macOS System Audio Recording consent and an audible source, so end-to-end buffer receipt and duplicate-free listening remain manual checks. Hardware hot-plug and the full built-in/Bluetooth/USB/HDMI matrix also remain pending. Gain processing and arbitrary routing do not exist yet.
 - **Technical decisions:** Public macOS Core Audio process taps; private aggregate devices; `.mutedWhenTapped` plus explicit output pass-through; reverse-order idempotent teardown; allocation-free callback copying; Swift atomic diagnostics sampled by the main actor; one active capture during the Phase 2 proof; no recording or persistence of PCM.
 - **Blockers:** The Xcode test-manager sandbox prevents standard test launch; direct Apple `xctest` is the verified runner. Hardware matrix access is pending.
@@ -24,8 +24,8 @@
 
 ### Phase 3 — v0.4.0
 
-- [ ] Implement click-free gain and mute processing with synthetic PCM tests.
-- [ ] Integrate independent per-application control state and UI.
+- [x] Implement click-free gain and mute processing with synthetic PCM tests.
+- [x] Integrate in-memory per-application control state and functional UI.
 - [ ] Validate isolation and unmanaged-application behavior.
 
 ### Phase 4 — v0.5.0

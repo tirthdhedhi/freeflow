@@ -1,0 +1,42 @@
+import AudioToolbox
+import Testing
+@testable import FreeFlow
+
+struct RealtimeGainProcessorTests {
+    @Test func rampsToTargetWithoutAOneSampleDiscontinuity() {
+        let samples = UnsafeMutablePointer<Float>.allocate(capacity: 8)
+        defer { samples.deallocate() }
+        samples.initialize(repeating: 1, count: 8)
+        var audio = AudioBufferList(
+            mNumberBuffers: 1,
+            mBuffers: AudioBuffer(
+                mNumberChannels: 1,
+                mDataByteSize: UInt32(8 * MemoryLayout<Float>.size),
+                mData: UnsafeMutableRawPointer(samples)
+            )
+        )
+        let processor = RealtimeGainProcessor(sampleFormat: .float32, rampFrameCount: 4)
+        processor.setGain(0, muted: false)
+        withUnsafeMutablePointer(to: &audio) { processor.process($0, frameCount: 8) }
+        #expect(Array(UnsafeBufferPointer(start: samples, count: 8)) == [0.75, 0.5, 0.25, 0, 0, 0, 0, 0])
+    }
+
+    @Test func muteRampsDoublePrecisionAudioToSilence() {
+        let samples = UnsafeMutablePointer<Double>.allocate(capacity: 2)
+        defer { samples.deallocate() }
+        samples.initialize(repeating: 1, count: 2)
+        var audio = AudioBufferList(
+            mNumberBuffers: 1,
+            mBuffers: AudioBuffer(
+                mNumberChannels: 1,
+                mDataByteSize: UInt32(2 * MemoryLayout<Double>.size),
+                mData: UnsafeMutableRawPointer(samples)
+            )
+        )
+        let processor = RealtimeGainProcessor(sampleFormat: .float64, rampFrameCount: 2)
+        processor.setGain(4, muted: true)
+        withUnsafeMutablePointer(to: &audio) { processor.process($0, frameCount: 2) }
+        #expect(samples[0] == 0.5)
+        #expect(samples[1] == 0)
+    }
+}

@@ -19,6 +19,7 @@ struct AudioCaptureStatistics: Equatable, Sendable {
 enum AudioCaptureFailure: Error, Equatable, Sendable, CustomStringConvertible {
     case invalidSelection
     case permissionDenied
+    case unsupportedFormat
     case coreAudio(operation: String, status: OSStatus)
 
     var description: String {
@@ -27,6 +28,8 @@ enum AudioCaptureFailure: Error, Equatable, Sendable, CustomStringConvertible {
             "The selected application or output device is unavailable."
         case .permissionDenied:
             "System Audio Recording permission was denied. Enable FreeFlow in System Settings > Privacy & Security > Screen & System Audio Recording."
+        case .unsupportedFormat:
+            "The selected application's audio format is not supported."
         case let .coreAudio(operation, status):
             "\(operation) failed with Core Audio status \(status)."
         }
@@ -37,4 +40,9 @@ struct AudioCaptureSelection: Equatable, Sendable {
     let processObjectID: AudioObjectID
     let processID: pid_t
     let outputDeviceUID: String
+}
+
+struct ApplicationAudioControls: Equatable, Sendable {
+    var gain: Double = 1
+    var isMuted = false
 }

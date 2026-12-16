@@ -2,7 +2,7 @@
 
 ## Current automated testing
 
-Automated tests validate bundle metadata, initial engine status, panel placement, adaptive height growth, usable-screen constraints, discovery-store lifecycle/refresh, snapshot publication, startup failure handling, live Core Audio service startup/enumeration/teardown, byte-exact PCM pass-through, lock-free callback/frame accounting, and actionable capture failures. Builds and tests use the shared scheme. The managed environment blocks the standard test manager, so the compiled bundle is also run directly with `xcrun xctest`.
+Automated tests validate bundle metadata, initial engine status, panel placement, adaptive height growth, usable-screen constraints, discovery-store lifecycle/refresh, snapshot publication, startup failure handling, live Core Audio service startup/enumeration/teardown, byte-exact PCM pass-through, lock-free callback/frame accounting, actionable capture failures, and deterministic Float32/Float64 gain and mute ramps. Builds and tests use the shared scheme. The managed environment blocks the standard test manager, so the compiled bundle is also run directly with `xcrun xctest`.
 
 ## Manual Phase 2 capture procedure
 

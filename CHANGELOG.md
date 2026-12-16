@@ -10,10 +10,11 @@ All notable changes to FreeFlow are documented in this file. Versions follow the
 - Allocation-free PCM pass-through to the default output with lock-free callback and frame diagnostics.
 - Per-application start/stop controls, live capture status, permission guidance, and automatic teardown when the source process exits.
 - Deterministic tests for audio-buffer copying, callback accounting, and capture failure guidance.
+- Click-free Float32/Float64 gain and mute processing with normalized sliders, mute controls, and synthetic PCM tests.
 
 ### Verification
 
-- Debug application and test builds passed; 11 automated tests passed using direct Apple `xctest` execution.
+- Debug application and test builds passed; 13 automated tests passed using direct Apple `xctest` execution.
 - End-to-end permission, audible pass-through, and duplicate-playback validation remains pending before v0.3.0 is tagged.
 
 ## [0.2.1] — Phase 1.1

@@ -124,10 +124,15 @@ struct MenuBarContentView: View {
                 emptyState(icon: "waveform.slash", title: "No active audio", detail: "Applications appear here while producing sound.")
             } else {
                 ForEach(discoveryStore.snapshot.activeProcesses) { application in
+                    let controls = captureStore.controls(for: application.processID)
                     AudioApplicationRow(
                         application: application,
                         isCaptured: captureStore.selectedProcessID == application.processID,
                         captureStatistics: captureStatistics(for: application),
+                        gain: controls.gain,
+                        isMuted: controls.isMuted,
+                        setGain: { captureStore.setGain($0, for: application.processID) },
+                        toggleMute: { captureStore.toggleMute(for: application.processID) },
                         action: {
                             captureStore.toggle(
                                 process: application,
