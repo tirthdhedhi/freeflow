@@ -32,7 +32,7 @@ final class ProcessTapCaptureSession {
         tapDescription.name = "FreeFlow \(selection.processID)"
         tapDescription.uuid = UUID()
         tapDescription.isPrivate = true
-        tapDescription.muteBehavior = .mutedWhenTapped
+        tapDescription.muteBehavior = .muted
 
         var createdTap = AudioObjectID(kAudioObjectUnknown)
         try check(AudioHardwareCreateProcessTap(tapDescription, &createdTap), operation: "Create process tap")
@@ -44,8 +44,8 @@ final class ProcessTapCaptureSession {
                 throw AudioCaptureFailure.unsupportedFormat
             }
             self.gainProcessor = gainProcessor
-            let tapUID = try CoreAudioPropertyReader.string(objectID: tapID, selector: kAudioTapPropertyUID)
-            try createAggregateDevice(outputDeviceUID: selection.outputDeviceUID, tapUID: tapUID)
+            try createAggregateDevice(outputDeviceUID: selection.outputDeviceUID, tapUUID: tapDescription.uuid)
+            try waitForAggregateDeviceToBecomeAlive()
             try createIOProc()
             try check(AudioDeviceStart(aggregateDeviceID, ioProcID), operation: "Start capture I/O")
             started = true
@@ -87,14 +87,20 @@ final class ProcessTapCaptureSession {
         )
     }
 
-    private func createAggregateDevice(outputDeviceUID: String, tapUID: String) throws {
+    private func createAggregateDevice(outputDeviceUID: String, tapUUID: UUID) throws {
         let description: [String: Any] = [
             kAudioAggregateDeviceNameKey: "FreeFlow Private Capture",
             kAudioAggregateDeviceUIDKey: "dev.tirthdhedhi.freeflow.capture.\(UUID().uuidString)",
             kAudioAggregateDeviceIsPrivateKey: true,
+            kAudioAggregateDeviceIsStackedKey: false,
             kAudioAggregateDeviceTapAutoStartKey: true,
             kAudioAggregateDeviceMainSubDeviceKey: outputDeviceUID,
-            kAudioAggregateDeviceSubDeviceListKey: [[kAudioSubDeviceUIDKey: outputDeviceUID]]
+            kAudioAggregateDeviceSubDeviceListKey: [[kAudioSubDeviceUIDKey: outputDeviceUID]],
+            kAudioAggregateDeviceTapListKey: [[
+                kAudioSubTapUIDKey: tapUUID.uuidString,
+                kAudioSubTapDriftCompensationKey: true,
+                kAudioSubTapDriftCompensationQualityKey: kAudioAggregateDriftCompensationMaxQuality
+            ]]
         ]
         var createdDevice = AudioObjectID(kAudioObjectUnknown)
         try check(
@@ -102,18 +108,25 @@ final class ProcessTapCaptureSession {
             operation: "Create private aggregate device"
         )
         aggregateDeviceID = createdDevice
+    }
 
+    private func waitForAggregateDeviceToBecomeAlive() throws {
         var address = AudioObjectPropertyAddress(
-            mSelector: kAudioAggregateDevicePropertyTapList,
+            mSelector: kAudioDevicePropertyDeviceIsAlive,
             mScope: kAudioObjectPropertyScopeGlobal,
             mElement: kAudioObjectPropertyElementMain
         )
-        var tapList: CFArray = [tapUID] as CFArray
-        let size = UInt32(MemoryLayout<CFArray>.size)
-        let status = withUnsafePointer(to: &tapList) {
-            AudioObjectSetPropertyData(aggregateDeviceID, &address, 0, nil, size, $0)
+        for _ in 0..<30 {
+            var isAlive: UInt32 = 0
+            var size = UInt32(MemoryLayout<UInt32>.size)
+            let status = AudioObjectGetPropertyData(aggregateDeviceID, &address, 0, nil, &size, &isAlive)
+            if status == noErr, isAlive != 0 { return }
+            Thread.sleep(forTimeInterval: 0.1)
         }
-        try check(status, operation: "Attach tap to aggregate device")
+        throw AudioCaptureFailure.coreAudio(
+            operation: "Wait for capture device",
+            status: kAudioHardwareNotRunningError
+        )
     }
 
     private func createIOProc() throws {
@@ -124,6 +137,10 @@ final class ProcessTapCaptureSession {
         var createdIOProc: AudioDeviceIOProcID?
         let status = AudioDeviceCreateIOProcIDWithBlock(&createdIOProc, aggregateDeviceID, nil) {
             _, inputData, _, outputData, _ in
+            for buffer in UnsafeMutableAudioBufferListPointer(outputData) {
+                guard let data = buffer.mData else { continue }
+                memset(data, 0, Int(buffer.mDataByteSize))
+            }
             RealtimeAudioPassThrough.copy(
                 input: inputData,
                 output: outputData,
