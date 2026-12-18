@@ -110,4 +110,39 @@ struct RealtimeAudioPassThroughTests {
         #expect([left[0], left[1]] == [0.1, 0.2])
         #expect([right[0], right[1]] == [-0.1, -0.2])
     }
+
+    @Test func defaultRouteTracksTheCurrentDefaultDevice() {
+        let devices = [
+            outputDevice(id: "usb", isDefault: false),
+            outputDevice(id: "speakers", isDefault: true)
+        ]
+
+        #expect(AudioRouteResolver.outputDevice(for: .systemDefault, in: devices)?.id == "speakers")
+    }
+
+    @Test func explicitRouteFallsBackSafelyWhenDeviceDisappears() {
+        let devices = [outputDevice(id: "speakers", isDefault: true)]
+
+        #expect(AudioRouteResolver.outputDevice(for: .device(uid: "airpods"), in: devices)?.id == "speakers")
+    }
+
+    @Test func explicitRouteRestoresWhenPreferredDeviceReturns() {
+        let devices = [
+            outputDevice(id: "speakers", isDefault: true),
+            outputDevice(id: "airpods", isDefault: false)
+        ]
+
+        #expect(AudioRouteResolver.outputDevice(for: .device(uid: "airpods"), in: devices)?.id == "airpods")
+    }
+
+    private func outputDevice(id: String, isDefault: Bool) -> AudioOutputDevice {
+        AudioOutputDevice(
+            id: id,
+            name: id,
+            transport: .builtIn,
+            channelCount: 2,
+            nominalSampleRate: 48_000,
+            isDefault: isDefault
+        )
+    }
 }

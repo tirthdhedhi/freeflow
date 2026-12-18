@@ -18,6 +18,14 @@ Automated tests validate bundle metadata, initial engine status, panel placement
 10. Play audio simultaneously in at least two applications. Confirm both rows reach “Volume and mute active,” each slider and mute control affects only its application, both can mix to one destination, and selecting separate destinations does not interrupt the other application.
 11. Include a browser with a nested audio helper, such as Dia, and confirm FreeFlow presents the owning application name and icon rather than “helper.”
 
+## Manual Phase 4 routing procedure
+
+1. Route two simultaneously playing applications to different available devices; confirm each moves independently and its volume/mute controls remain isolated.
+2. Leave one application on System Default, change the macOS default output, and confirm only default-following routes migrate.
+3. Pin an application to AirPods or USB audio, disconnect that device, and confirm FreeFlow falls back to the current default without silencing unrelated applications.
+4. Reconnect the preferred device and confirm the pinned application returns to it automatically.
+5. Repeat rapid route changes and disconnect/reconnect cycles; confirm no stuck private aggregate devices remain and ordinary playback is restored when FreeFlow quits.
+
 ## Manual Phase 1.1 interface matrix
 
 1. Verify zero, one, and multiple active-application rows and many-device rows; confirm only the center region scrolls and the header/footer remain fixed.

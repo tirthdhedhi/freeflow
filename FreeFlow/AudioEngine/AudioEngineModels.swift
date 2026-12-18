@@ -48,5 +48,27 @@ struct AudioCaptureSelection: Equatable, Sendable {
 struct ApplicationAudioControls: Equatable, Sendable {
     var gain: Double = 1
     var isMuted = false
-    var outputDeviceUID: String?
+    var routePreference = AudioRoutePreference.systemDefault
+    var activeOutputDeviceUID: String?
+}
+
+enum AudioRoutePreference: Hashable, Sendable {
+    case systemDefault
+    case device(uid: String)
+}
+
+enum AudioRouteResolver {
+    static func outputDevice(
+        for preference: AudioRoutePreference,
+        in devices: [AudioOutputDevice]
+    ) -> AudioOutputDevice? {
+        switch preference {
+        case .systemDefault:
+            return devices.first(where: \.isDefault) ?? devices.first
+        case let .device(uid):
+            return devices.first(where: { $0.id == uid })
+                ?? devices.first(where: \.isDefault)
+                ?? devices.first
+        }
+    }
 }

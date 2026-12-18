@@ -48,7 +48,7 @@ The control plane configures immutable graph state outside callbacks. The data p
 
 ### Routing and device-specific mixing
 
-The current implementation creates an independent aggregate and selected physical-device route for every managed process; Core Audio mixes concurrent aggregates that target the same device. Later Phase 4 work may consolidate same-device streams into explicit per-device mixers for controlled headroom, clipping policy, and more efficient route replacement.
+The current implementation creates an independent aggregate and selected physical-device route for every managed process; Core Audio mixes concurrent aggregates that target the same device. Route intent is separate from the active device: an application either follows the system default or retains a persistent preferred UID. Discovery changes resolve that intent again, restart only affected sessions, fall back to the current default when a preferred device disappears, and automatically restore the preferred route when it returns. Later work may consolidate same-device streams into explicit per-device mixers for controlled headroom, clipping policy, and more efficient route replacement.
 
 ### Multi-device output, sample rates, and clocks
 

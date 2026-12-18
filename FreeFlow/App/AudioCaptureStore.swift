@@ -16,17 +16,17 @@ final class AudioCaptureStore: ObservableObject {
         guard sessions[process.processID] == nil else { return }
         attemptedProcessIDs.insert(process.processID)
 
-        let preferredUID = controls(for: process.processID).outputDeviceUID
-        guard let outputDevice = outputDevices.first(where: { $0.id == preferredUID })
-            ?? outputDevices.first(where: \.isDefault)
-            ?? outputDevices.first
-        else {
+        let currentControls = controls(for: process.processID)
+        guard let outputDevice = AudioRouteResolver.outputDevice(
+            for: currentControls.routePreference,
+            in: outputDevices
+        ) else {
             states[process.processID] = .failed(.invalidSelection)
             return
         }
 
-        var control = controls(for: process.processID)
-        control.outputDeviceUID = outputDevice.id
+        var control = currentControls
+        control.activeOutputDeviceUID = outputDevice.id
         controls[process.processID] = control
         states[process.processID] = .preparing
 
@@ -74,6 +74,8 @@ final class AudioCaptureStore: ObservableObject {
             controls.removeValue(forKey: processID)
         }
 
+        reconcileRoutes(for: snapshot.activeProcesses, outputDevices: snapshot.outputDevices)
+
         for process in snapshot.activeProcesses where !attemptedProcessIDs.contains(process.processID) {
             start(process: process, outputDevices: snapshot.outputDevices)
         }
@@ -105,20 +107,48 @@ final class AudioCaptureStore: ObservableObject {
         applyControls(for: processID)
     }
 
-    func setOutputDevice(_ deviceUID: String, for process: AudioProcess) {
-        guard latestSnapshot.outputDevices.contains(where: { $0.id == deviceUID }) else {
+    func setRoutePreference(_ preference: AudioRoutePreference, for process: AudioProcess) {
+        if case let .device(uid) = preference,
+           !latestSnapshot.outputDevices.contains(where: { $0.id == uid }) {
             states[process.processID] = .failed(.invalidSelection)
             return
         }
 
         var value = controls(for: process.processID)
-        guard value.outputDeviceUID != deviceUID else { return }
-        value.outputDeviceUID = deviceUID
+        let resolvedUID = AudioRouteResolver.outputDevice(
+            for: preference,
+            in: latestSnapshot.outputDevices
+        )?.id
+        guard value.routePreference != preference || value.activeOutputDeviceUID != resolvedUID else { return }
+        value.routePreference = preference
         controls[process.processID] = value
 
         stop(processID: process.processID)
         attemptedProcessIDs.remove(process.processID)
         start(process: process, outputDevices: latestSnapshot.outputDevices)
+    }
+
+    private func reconcileRoutes(
+        for processes: [AudioProcess],
+        outputDevices: [AudioOutputDevice]
+    ) {
+        for process in processes {
+            let processID = process.processID
+            let value = controls(for: processID)
+            let resolvedDevice = AudioRouteResolver.outputDevice(
+                for: value.routePreference,
+                in: outputDevices
+            )
+
+            if sessions[processID] != nil {
+                guard resolvedDevice?.id != value.activeOutputDeviceUID else { continue }
+                stop(processID: processID)
+                attemptedProcessIDs.remove(processID)
+                start(process: process, outputDevices: outputDevices)
+            } else if case .failed(.invalidSelection) = state(for: processID), resolvedDevice != nil {
+                attemptedProcessIDs.remove(processID)
+            }
+        }
     }
 
     private func stop(processID: pid_t, failure: AudioCaptureFailure? = nil) {

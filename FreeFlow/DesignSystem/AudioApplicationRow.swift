@@ -8,10 +8,11 @@ struct AudioApplicationRow: View {
     let gain: Double
     let isMuted: Bool
     let outputDevices: [AudioOutputDevice]
-    let selectedOutputDeviceUID: String?
+    let routePreference: AudioRoutePreference
+    let activeOutputDeviceUID: String?
     let setGain: (Double) -> Void
     let toggleMute: () -> Void
-    let setOutputDevice: (String) -> Void
+    let setRoutePreference: (AudioRoutePreference) -> Void
 
     var body: some View {
         VStack(alignment: .leading, spacing: FreeFlowSpacing.row) {
@@ -75,9 +76,14 @@ struct AudioApplicationRow: View {
                 Image(systemName: "speaker.wave.2")
                     .foregroundStyle(FreeFlowColor.secondaryText)
                     .accessibilityHidden(true)
-                Picker("Output device for \(application.name)", selection: outputDeviceSelection) {
+                Picker("Output device for \(application.name)", selection: routeSelection) {
+                    Text("System Default").tag(AudioRoutePreference.systemDefault)
                     ForEach(outputDevices) { device in
-                        Text(device.name).tag(Optional(device.id))
+                        Text(device.name).tag(AudioRoutePreference.device(uid: device.id))
+                    }
+                    if case let .device(uid) = routePreference,
+                       !outputDevices.contains(where: { $0.id == uid }) {
+                        Text("Unavailable device").tag(routePreference)
                     }
                 }
                 .labelsHidden()
@@ -85,16 +91,28 @@ struct AudioApplicationRow: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .disabled(outputDevices.isEmpty)
             }
+
+            if isUsingFallback, let activeDeviceName {
+                Text("Using \(activeDeviceName) until the selected device reconnects")
+                    .font(FreeFlowTypography.secondary)
+                    .foregroundStyle(FreeFlowColor.secondaryText)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityLabel("Using fallback output \(activeDeviceName)")
+            }
         }
     }
 
-    private var outputDeviceSelection: Binding<String?> {
-        Binding(
-            get: { selectedOutputDeviceUID },
-            set: { newValue in
-                if let newValue { setOutputDevice(newValue) }
-            }
-        )
+    private var routeSelection: Binding<AudioRoutePreference> {
+        Binding(get: { routePreference }, set: { preference in setRoutePreference(preference) })
+    }
+
+    private var isUsingFallback: Bool {
+        guard case let .device(uid) = routePreference else { return false }
+        return uid != activeOutputDeviceUID
+    }
+
+    private var activeDeviceName: String? {
+        outputDevices.first(where: { $0.id == activeOutputDeviceUID })?.name
     }
 
     private var activityDescription: String {

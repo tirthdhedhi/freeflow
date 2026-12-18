@@ -1,10 +1,10 @@
 # Progress
 
 - **Current phase:** Phase 4 — Per-application output routing and device recovery
-- **Completed:** Phase 0 foundation; Phase 1 discovery; Phase 1.1 design system; public process-tap/private-aggregate capture lifecycle; automatic concurrent management without a misleading pass-through toggle; per-process no-callback watchdogs and statistics; permission and Core Audio error presentation; automatic process-exit teardown; real-time click-free float gain/mute ramps; functional per-process volume, mute, and output-device controls; outermost application identity resolution for nested audio helpers.
+- **Completed:** Phase 0 foundation; Phase 1 discovery; Phase 1.1 design system; Phase 2 capture; Phase 3 independent gain/mute; concurrent process sessions; stable system-default or UID route intent; automatic default-change migration; missing-device fallback and preferred-device restoration; outermost application identity resolution for nested audio helpers.
 - **Pending:** Manual light/dark, keyboard/focus, Reduce Motion, multiple-resolution and multi-display review; device arrival/removal and route-recovery matrix across built-in, Bluetooth, USB, and HDMI hardware.
 - **Build status:** Passed (`xcodebuild ... build`). ARM64 bundle and ad-hoc signing completed.
-- **Test status:** 15/15 passed with direct Apple `xctest` (four XCTest and eleven Swift Testing tests), including duplex-aggregate tap selection, interleaved-to-planar channel transport, deterministic PCM pass-through, Float32/Float64 gain/mute ramps, counters, and real Core Audio discovery startup/enumeration/teardown.
+- **Test status:** 18/18 passed with direct Apple `xctest` (four XCTest and fourteen Swift Testing tests), including route resolution/fallback/restoration, duplex-aggregate tap selection, interleaved-to-planar channel transport, deterministic PCM pass-through, Float32/Float64 gain/mute ramps, counters, and real Core Audio discovery startup/enumeration/teardown.
 - **Known issues:** Concurrent capture, independent volume/mute, application identity, same-device operation, multiple output discovery, and AirPods routing are confirmed on real hardware with Dia and Spotify. Hardware hot-plug and the full built-in/Bluetooth/USB/HDMI route-recovery matrix remain pending.
 - **Technical decisions:** One public macOS Core Audio process tap and private aggregate per managed process; `.muted` plus explicit output pass-through; reverse-order idempotent teardown; allocation-free callback copying; Swift atomic diagnostics sampled by the main actor; independent in-memory controls keyed by PID; no recording or persistence of PCM.
 - **Blockers:** The Xcode test-manager sandbox prevents standard test launch; direct Apple `xctest` is the verified runner. Hardware matrix access is pending.
@@ -30,8 +30,9 @@
 
 ### Phase 4 — v0.5.0
 
-- [ ] Implement UID-based per-application routes and device renderers.
-- [ ] Implement device mixers, conversion/channel mapping, fallback, and recovery.
+- [x] Implement UID-based per-application routes and device renderers.
+- [x] Implement default-following routes, missing-device fallback, and preferred-device restoration.
+- [ ] Validate format negotiation and decide whether explicit same-device mixers are required beyond Core Audio aggregate mixing.
 - [ ] Validate distinct application-to-device routes.
 
 ### Phase 5 — v0.6.0

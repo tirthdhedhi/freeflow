@@ -128,12 +128,11 @@ struct MenuBarContentView: View {
                         gain: controls.gain,
                         isMuted: controls.isMuted,
                         outputDevices: discoveryStore.snapshot.outputDevices,
-                        selectedOutputDeviceUID: controls.outputDeviceUID
-                            ?? discoveryStore.snapshot.outputDevices.first(where: \.isDefault)?.id
-                            ?? discoveryStore.snapshot.outputDevices.first?.id,
+                        routePreference: controls.routePreference,
+                        activeOutputDeviceUID: controls.activeOutputDeviceUID,
                         setGain: { captureStore.setGain($0, for: application.processID) },
                         toggleMute: { captureStore.toggleMute(for: application.processID) },
-                        setOutputDevice: { captureStore.setOutputDevice($0, for: application) }
+                        setRoutePreference: { captureStore.setRoutePreference($0, for: application) }
                     )
                 }
             }
