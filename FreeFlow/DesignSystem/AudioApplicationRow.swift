@@ -4,7 +4,7 @@ import SwiftUI
 struct AudioApplicationRow: View {
     let application: AudioProcess
     let isCaptured: Bool
-    let captureStatistics: AudioCaptureStatistics?
+    let captureState: AudioCaptureState
     let gain: Double
     let isMuted: Bool
     let outputDevices: [AudioOutputDevice]
@@ -17,7 +17,12 @@ struct AudioApplicationRow: View {
         VStack(alignment: .leading, spacing: FreeFlowSpacing.row) {
             HStack(spacing: FreeFlowSpacing.row) {
                 Group {
-                if let icon = NSRunningApplication(processIdentifier: application.processID)?.icon {
+                if let applicationURL = application.applicationURL {
+                    Image(nsImage: NSWorkspace.shared.icon(forFile: applicationURL.path))
+                        .resizable()
+                        .scaledToFit()
+                        .padding(3)
+                } else if let icon = NSRunningApplication(processIdentifier: application.processID)?.icon {
                     Image(nsImage: icon)
                         .resizable()
                         .scaledToFit()
@@ -39,7 +44,7 @@ struct AudioApplicationRow: View {
                         .truncationMode(.middle)
                     Text(activityDescription)
                         .font(FreeFlowTypography.secondary)
-                        .foregroundStyle(FreeFlowColor.secondaryText)
+                        .foregroundStyle(activityColor)
                 }
 
                 Spacer(minLength: FreeFlowSpacing.compact)
@@ -93,10 +98,20 @@ struct AudioApplicationRow: View {
     }
 
     private var activityDescription: String {
-        guard let captureStatistics else { return "Preparing audio controls…" }
-        if captureStatistics.callbackCount == 0 {
-            return "Starting audio controls…"
+        switch captureState {
+        case .idle, .preparing:
+            return "Preparing audio controls…"
+        case let .running(statistics):
+            return statistics.callbackCount == 0 ? "Starting audio controls…" : "Volume and mute active"
+        case .stopping:
+            return "Stopping audio controls…"
+        case let .failed(failure):
+            return failure.description
         }
-        return "Volume and mute active"
+    }
+
+    private var activityColor: Color {
+        if case .failed = captureState { return FreeFlowColor.error }
+        return FreeFlowColor.secondaryText
     }
 }

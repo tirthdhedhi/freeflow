@@ -3,19 +3,17 @@ import Foundation
 
 @MainActor
 final class AudioCaptureStore: ObservableObject {
-    @Published private(set) var state = AudioCaptureState.idle
-    @Published private(set) var selectedProcessID: pid_t?
+    @Published private(set) var states: [pid_t: AudioCaptureState] = [:]
     @Published private(set) var controls: [pid_t: ApplicationAudioControls] = [:]
 
-    private let session = ProcessTapCaptureSession()
+    private var sessions: [pid_t: ProcessTapCaptureSession] = [:]
     private var statisticsTimer: Timer?
     private var attemptedProcessIDs = Set<pid_t>()
-    private var emptyCallbackPolls = 0
+    private var emptyCallbackPolls: [pid_t: Int] = [:]
     private var latestSnapshot = AudioDiscoverySnapshot.empty
 
     func start(process: AudioProcess, outputDevices: [AudioOutputDevice]) {
-        guard selectedProcessID != process.processID else { return }
-        if selectedProcessID != nil { stop() }
+        guard sessions[process.processID] == nil else { return }
         attemptedProcessIDs.insert(process.processID)
 
         let preferredUID = controls(for: process.processID).outputDeviceUID
@@ -23,47 +21,46 @@ final class AudioCaptureStore: ObservableObject {
             ?? outputDevices.first(where: \.isDefault)
             ?? outputDevices.first
         else {
-            state = .failed(.invalidSelection)
+            states[process.processID] = .failed(.invalidSelection)
             return
         }
 
         var control = controls(for: process.processID)
         control.outputDeviceUID = outputDevice.id
         controls[process.processID] = control
+        states[process.processID] = .preparing
 
-        state = .preparing
+        let session = ProcessTapCaptureSession()
         do {
             try session.start(selection: AudioCaptureSelection(
                 processObjectID: process.audioObjectID,
                 processID: process.processID,
                 outputDeviceUID: outputDevice.id
             ))
-            selectedProcessID = process.processID
+            sessions[process.processID] = session
             applyControls(for: process.processID)
-            state = .running(session.statistics())
-            emptyCallbackPolls = 0
-            startStatisticsTimer()
+            states[process.processID] = .running(session.statistics())
+            emptyCallbackPolls[process.processID] = 0
+            startStatisticsTimerIfNeeded()
         } catch let failure as AudioCaptureFailure {
-            selectedProcessID = nil
-            state = .failed(failure)
+            states[process.processID] = .failed(failure)
         } catch {
-            selectedProcessID = nil
-            state = .failed(.coreAudio(operation: "Start capture", status: kAudioHardwareUnspecifiedError))
+            states[process.processID] = .failed(
+                .coreAudio(operation: "Start capture", status: kAudioHardwareUnspecifiedError)
+            )
         }
     }
 
     func stop() {
         statisticsTimer?.invalidate()
         statisticsTimer = nil
-        emptyCallbackPolls = 0
-        guard selectedProcessID != nil else {
-            state = .idle
-            return
+        for (processID, session) in sessions {
+            states[processID] = .stopping
+            session.stop()
+            states[processID] = .idle
         }
-        state = .stopping
-        session.stop()
-        selectedProcessID = nil
-        state = .idle
+        sessions.removeAll()
+        emptyCallbackPolls.removeAll()
     }
 
     func reconcile(snapshot: AudioDiscoverySnapshot) {
@@ -71,16 +68,23 @@ final class AudioCaptureStore: ObservableObject {
         let activeIDs = Set(snapshot.activeProcesses.map(\.processID))
         attemptedProcessIDs.formIntersection(activeIDs)
 
-        if let selectedProcessID, !activeIDs.contains(selectedProcessID) {
-            stop()
+        for processID in Set(sessions.keys).subtracting(activeIDs) {
+            stop(processID: processID)
+            states.removeValue(forKey: processID)
+            controls.removeValue(forKey: processID)
         }
 
-        guard selectedProcessID == nil,
-              let process = snapshot.activeProcesses.first(where: {
-                  !attemptedProcessIDs.contains($0.processID)
-              })
-        else { return }
-        start(process: process, outputDevices: snapshot.outputDevices)
+        for process in snapshot.activeProcesses where !attemptedProcessIDs.contains(process.processID) {
+            start(process: process, outputDevices: snapshot.outputDevices)
+        }
+    }
+
+    func state(for processID: pid_t) -> AudioCaptureState {
+        states[processID] ?? .idle
+    }
+
+    func isManaging(_ processID: pid_t) -> Bool {
+        sessions[processID] != nil
     }
 
     func controls(for processID: pid_t) -> ApplicationAudioControls {
@@ -103,7 +107,7 @@ final class AudioCaptureStore: ObservableObject {
 
     func setOutputDevice(_ deviceUID: String, for process: AudioProcess) {
         guard latestSnapshot.outputDevices.contains(where: { $0.id == deviceUID }) else {
-            state = .failed(.invalidSelection)
+            states[process.processID] = .failed(.invalidSelection)
             return
         }
 
@@ -112,38 +116,57 @@ final class AudioCaptureStore: ObservableObject {
         value.outputDeviceUID = deviceUID
         controls[process.processID] = value
 
-        if selectedProcessID != nil { stop() }
+        stop(processID: process.processID)
         attemptedProcessIDs.remove(process.processID)
         start(process: process, outputDevices: latestSnapshot.outputDevices)
     }
 
+    private func stop(processID: pid_t, failure: AudioCaptureFailure? = nil) {
+        guard let session = sessions.removeValue(forKey: processID) else {
+            if let failure { states[processID] = .failed(failure) }
+            return
+        }
+        states[processID] = .stopping
+        session.stop()
+        emptyCallbackPolls.removeValue(forKey: processID)
+        states[processID] = failure.map(AudioCaptureState.failed) ?? .idle
+        if sessions.isEmpty {
+            statisticsTimer?.invalidate()
+            statisticsTimer = nil
+        }
+    }
+
     private func applyControls(for processID: pid_t) {
-        guard selectedProcessID == processID else { return }
+        guard let session = sessions[processID] else { return }
         let value = controls(for: processID)
         session.setGain(value.gain, muted: value.isMuted)
     }
 
-    private func startStatisticsTimer() {
-        statisticsTimer?.invalidate()
+    private func startStatisticsTimerIfNeeded() {
+        guard statisticsTimer == nil else { return }
         statisticsTimer = Timer.scheduledTimer(withTimeInterval: 0.5, repeats: true) { [weak self] _ in
-            Task { @MainActor [weak self] in
-                guard let self, selectedProcessID != nil else { return }
-                let statistics = session.statistics()
-                if statistics.callbackCount == 0 {
-                    emptyCallbackPolls += 1
-                    if emptyCallbackPolls >= 6 {
-                        session.stop()
-                        selectedProcessID = nil
-                        statisticsTimer?.invalidate()
-                        statisticsTimer = nil
-                        state = .failed(.noAudioReceived)
-                        return
-                    }
-                } else {
-                    emptyCallbackPolls = 0
+            Task { @MainActor [weak self] in self?.updateStatistics() }
+        }
+    }
+
+    private func updateStatistics() {
+        var failedProcessIDs: [pid_t] = []
+        for (processID, session) in sessions {
+            let statistics = session.statistics()
+            if statistics.callbackCount == 0 {
+                let pollCount = emptyCallbackPolls[processID, default: 0] + 1
+                emptyCallbackPolls[processID] = pollCount
+                if pollCount >= 6 {
+                    failedProcessIDs.append(processID)
+                    continue
                 }
-                state = .running(statistics)
+            } else {
+                emptyCallbackPolls[processID] = 0
             }
+            states[processID] = .running(statistics)
+        }
+        for processID in failedProcessIDs {
+            stop(processID: processID, failure: .noAudioReceived)
         }
     }
 }

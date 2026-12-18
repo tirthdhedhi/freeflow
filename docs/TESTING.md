@@ -15,6 +15,8 @@ Automated tests validate bundle metadata, initial engine status, panel placement
 7. Stop and restart capture repeatedly; confirm normal playback resumes immediately and no stale aggregate device remains in Audio MIDI Setup.
 8. Quit FreeFlow while capture is active, relaunch it, and confirm normal application playback and clean discovery.
 9. Repeat denial, process termination, default-output changes, silence, and 44.1/48/96 kHz cases where hardware permits. Record outcomes without recording audio content.
+10. Play audio simultaneously in at least two applications. Confirm both rows reach “Volume and mute active,” each slider and mute control affects only its application, both can mix to one destination, and selecting separate destinations does not interrupt the other application.
+11. Include a browser with a nested audio helper, such as Dia, and confirm FreeFlow presents the owning application name and icon rather than “helper.”
 
 ## Manual Phase 1.1 interface matrix
 

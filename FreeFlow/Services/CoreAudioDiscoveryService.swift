@@ -127,7 +127,11 @@ final class CoreAudioDiscoveryService: AudioDiscoveryProviding {
                 selector: kAudioProcessPropertyBundleID
             )
             let runningApplication = NSRunningApplication(processIdentifier: pid)
-            let name = runningApplication?.localizedName
+            let applicationURL = owningApplicationURL(for: runningApplication?.bundleURL)
+            let owningBundle = applicationURL.flatMap(Bundle.init(url:))
+            let name = owningBundle?.object(forInfoDictionaryKey: "CFBundleDisplayName") as? String
+                ?? owningBundle?.object(forInfoDictionaryKey: "CFBundleName") as? String
+                ?? runningApplication?.localizedName
                 ?? bundleID?.split(separator: ".").last.map(String.init)
                 ?? "Process \(pid)"
             return AudioProcess(
@@ -135,10 +139,23 @@ final class CoreAudioDiscoveryService: AudioDiscoveryProviding {
                 audioObjectID: objectID,
                 processID: pid,
                 bundleIdentifier: bundleID,
-                name: name
+                name: name,
+                applicationURL: applicationURL
             )
         }
         .sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
+    }
+
+    private func owningApplicationURL(for bundleURL: URL?) -> URL? {
+        guard var candidate = bundleURL else { return nil }
+        var outermostApplication: URL?
+        while candidate.path != "/" {
+            if candidate.pathExtension.caseInsensitiveCompare("app") == .orderedSame {
+                outermostApplication = candidate
+            }
+            candidate.deleteLastPathComponent()
+        }
+        return outermostApplication ?? bundleURL
     }
 
     private func addSystemListener(selector: AudioObjectPropertySelector) throws {

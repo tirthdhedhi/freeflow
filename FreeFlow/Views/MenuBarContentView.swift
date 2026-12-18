@@ -116,13 +116,6 @@ struct MenuBarContentView: View {
 
     private var activeApplicationsSection: some View {
         FreeFlowSection(title: "Active Applications", count: discoveryStore.snapshot.activeProcesses.count) {
-            if case let .failed(failure) = captureStore.state {
-                Label(failure.description, systemImage: "exclamationmark.triangle.fill")
-                    .font(FreeFlowTypography.secondary)
-                    .foregroundStyle(FreeFlowColor.error)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .accessibilityLabel("Audio capture error: \(failure.description)")
-            }
             if discoveryStore.snapshot.activeProcesses.isEmpty {
                 emptyState(icon: "waveform.slash", title: "No active audio", detail: "Applications appear here while producing sound.")
             } else {
@@ -130,8 +123,8 @@ struct MenuBarContentView: View {
                     let controls = captureStore.controls(for: application.processID)
                     AudioApplicationRow(
                         application: application,
-                        isCaptured: captureStore.selectedProcessID == application.processID,
-                        captureStatistics: captureStatistics(for: application),
+                        isCaptured: captureStore.isManaging(application.processID),
+                        captureState: captureStore.state(for: application.processID),
                         gain: controls.gain,
                         isMuted: controls.isMuted,
                         outputDevices: discoveryStore.snapshot.outputDevices,
@@ -145,13 +138,6 @@ struct MenuBarContentView: View {
                 }
             }
         }
-    }
-
-    private func captureStatistics(for application: AudioProcess) -> AudioCaptureStatistics? {
-        guard captureStore.selectedProcessID == application.processID,
-              case let .running(statistics) = captureStore.state
-        else { return nil }
-        return statistics
     }
 
     private func emptyState(icon: String, title: String, detail: String) -> some View {
