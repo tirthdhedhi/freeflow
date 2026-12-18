@@ -76,7 +76,8 @@ final class AudioCaptureStore: ObservableObject {
 
         reconcileRoutes(for: snapshot.activeProcesses, outputDevices: snapshot.outputDevices)
 
-        for process in snapshot.activeProcesses where !attemptedProcessIDs.contains(process.processID) {
+        for process in snapshot.activeProcesses
+        where process.isProducingAudio && !attemptedProcessIDs.contains(process.processID) {
             start(process: process, outputDevices: snapshot.outputDevices)
         }
     }

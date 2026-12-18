@@ -1,7 +1,7 @@
 # Progress
 
 - **Current phase:** Phase 4 — Per-application output routing and device recovery
-- **Completed:** Phase 0 foundation; Phase 1 discovery; Phase 1.1 design system; Phase 2 capture; Phase 3 independent gain/mute; concurrent process sessions; stable system-default or UID route intent; automatic default-change migration; missing-device fallback and preferred-device restoration; outermost application identity resolution for nested audio helpers.
+- **Completed:** Phase 0 foundation; Phase 1 discovery; Phase 1.1 design system; Phase 2 capture; Phase 3 independent gain/mute; concurrent process sessions; automatic discovery reconciliation; paused-application retention; stable system-default or UID route intent; automatic default-change migration; missing-device fallback and preferred-device restoration; outermost application identity resolution for nested audio helpers.
 - **Pending:** Manual light/dark, keyboard/focus, Reduce Motion, multiple-resolution and multi-display review; device arrival/removal and route-recovery matrix across built-in, Bluetooth, USB, and HDMI hardware.
 - **Build status:** Passed (`xcodebuild ... build`). ARM64 bundle and ad-hoc signing completed.
 - **Test status:** 19/19 passed with direct Apple `xctest` (four XCTest and fifteen Swift Testing tests), including resilient system-default resolution, route fallback/restoration, duplex-aggregate tap selection, interleaved-to-planar channel transport, deterministic PCM pass-through, Float32/Float64 gain/mute ramps, counters, and real Core Audio discovery startup/enumeration/teardown.

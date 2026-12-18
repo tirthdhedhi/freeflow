@@ -6,6 +6,8 @@ All notable changes to FreeFlow are documented in this file. Versions follow the
 
 ### Added
 
+- Automatic 1.5-second discovery reconciliation alongside Core Audio change notifications, leaving manual refresh as a recovery action.
+- Remembered application rows that remain available while playback is paused and resume capture automatically when audio returns.
 - Stable route intent that distinguishes following the system default from pinning an application to a persistent device UID.
 - Automatic per-application restart when the default output changes, with safe fallback when a selected device disappears and automatic restoration when it reconnects.
 - A System Default route option and an explicit fallback status message when a pinned device is unavailable.

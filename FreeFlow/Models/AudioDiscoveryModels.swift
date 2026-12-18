@@ -45,6 +45,7 @@ struct AudioProcess: Identifiable, Equatable, Sendable {
     let bundleIdentifier: String?
     let name: String
     let applicationURL: URL?
+    let isProducingAudio: Bool
 }
 
 struct AudioDiscoverySnapshot: Equatable, Sendable {

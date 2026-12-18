@@ -32,7 +32,7 @@ Phase 1 listens for device-list and default-output changes and refreshes stable 
 
 ### Audio process discovery (implemented)
 
-The discovery service uses public Core Audio process-object APIs to identify clients with running output I/O. It maps process PID and bundle metadata defensively because processes can terminate during enumeration.
+The discovery service uses public Core Audio process-object APIs to identify clients with running output I/O. It maps process PID and bundle metadata defensively because processes can terminate during enumeration. Device, process-list, and process-running listeners provide immediate updates, while a lightweight 1.5-second main-run-loop reconciliation covers missed transition notifications. Once a process produces audio, its row is retained while its Core Audio process object exists, with active and paused state tracked separately.
 
 ### Process taps and capture (Phase 2 implemented)
 

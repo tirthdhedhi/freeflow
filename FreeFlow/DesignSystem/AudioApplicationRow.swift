@@ -3,6 +3,7 @@ import SwiftUI
 
 struct AudioApplicationRow: View {
     let application: AudioProcess
+    let isProducingAudio: Bool
     let isCaptured: Bool
     let captureState: AudioCaptureState
     let gain: Double
@@ -116,6 +117,7 @@ struct AudioApplicationRow: View {
     }
 
     private var activityDescription: String {
+        if !isProducingAudio { return "Paused — controls ready" }
         switch captureState {
         case .idle, .preparing:
             return "Preparing audio controls…"

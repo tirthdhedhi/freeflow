@@ -115,7 +115,7 @@ struct MenuBarContentView: View {
     }
 
     private var activeApplicationsSection: some View {
-        FreeFlowSection(title: "Active Applications", count: discoveryStore.snapshot.activeProcesses.count) {
+        FreeFlowSection(title: "Applications", count: discoveryStore.snapshot.activeProcesses.count) {
             if discoveryStore.snapshot.activeProcesses.isEmpty {
                 emptyState(icon: "waveform.slash", title: "No active audio", detail: "Applications appear here while producing sound.")
             } else {
@@ -123,6 +123,7 @@ struct MenuBarContentView: View {
                     let controls = captureStore.controls(for: application.processID)
                     AudioApplicationRow(
                         application: application,
+                        isProducingAudio: application.isProducingAudio,
                         isCaptured: captureStore.isManaging(application.processID),
                         captureState: captureStore.state(for: application.processID),
                         gain: controls.gain,

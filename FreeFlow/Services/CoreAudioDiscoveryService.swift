@@ -19,7 +19,9 @@ final class CoreAudioDiscoveryService: AudioDiscoveryProviding {
     private let listenerQueue = DispatchQueue.main
     private var isStarted = false
     private var processListenerIDs = Set<AudioObjectID>()
+    private var rememberedProcessIDs = Set<AudioObjectID>()
     private var lastKnownDefaultOutputUID: String?
+    private var refreshTimer: Timer?
 
     private lazy var hardwareListener: AudioObjectPropertyListenerBlock = { [weak self] _, _ in
         MainActor.assumeIsolated { try? self?.refresh() }
@@ -44,6 +46,7 @@ final class CoreAudioDiscoveryService: AudioDiscoveryProviding {
         isStarted = true
         do {
             try refresh()
+            startAutomaticRefresh()
         } catch {
             stop()
             throw error
@@ -52,11 +55,14 @@ final class CoreAudioDiscoveryService: AudioDiscoveryProviding {
 
     func stop() {
         guard isStarted else { return }
+        refreshTimer?.invalidate()
+        refreshTimer = nil
         removeSystemListener(selector: kAudioHardwarePropertyDevices)
         removeSystemListener(selector: kAudioHardwarePropertyDefaultOutputDevice)
         removeSystemListener(selector: kAudioHardwarePropertyDefaultSystemOutputDevice)
         removeSystemListener(selector: kAudioHardwarePropertyProcessObjectList)
         removeProcessListeners()
+        rememberedProcessIDs.removeAll()
         isStarted = false
     }
 
@@ -73,7 +79,7 @@ final class CoreAudioDiscoveryService: AudioDiscoveryProviding {
         synchronizeProcessListeners(with: Set(processObjectIDs))
         onChange?(AudioDiscoverySnapshot(
             outputDevices: try readOutputDevices(),
-            activeProcesses: readActiveProcesses(from: processObjectIDs)
+            activeProcesses: readRememberedProcesses(from: processObjectIDs)
         ))
     }
 
@@ -135,19 +141,21 @@ final class CoreAudioDiscoveryService: AudioDiscoveryProviding {
         .sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
     }
 
-    private func readActiveProcesses(from objectIDs: [AudioObjectID]) -> [AudioProcess] {
-        objectIDs.compactMap { objectID in
+    private func readRememberedProcesses(from objectIDs: [AudioObjectID]) -> [AudioProcess] {
+        rememberedProcessIDs.formIntersection(objectIDs)
+        let processes: [AudioProcess] = objectIDs.compactMap { objectID -> AudioProcess? in
             let isRunningOutput: UInt32 = (try? CoreAudioPropertyReader.value(
                 objectID: objectID,
                 selector: kAudioProcessPropertyIsRunningOutput
             )) ?? 0
-            guard isRunningOutput != 0,
+            guard isRunningOutput != 0 || rememberedProcessIDs.contains(objectID),
                   let pid: pid_t = try? CoreAudioPropertyReader.value(
                     objectID: objectID,
                     selector: kAudioProcessPropertyPID
                   )
             else { return nil }
             guard pid != ProcessInfo.processInfo.processIdentifier else { return nil }
+            if isRunningOutput != 0 { rememberedProcessIDs.insert(objectID) }
             let bundleID = try? CoreAudioPropertyReader.string(
                 objectID: objectID,
                 selector: kAudioProcessPropertyBundleID
@@ -168,10 +176,18 @@ final class CoreAudioDiscoveryService: AudioDiscoveryProviding {
                 processID: pid,
                 bundleIdentifier: bundleID,
                 name: name,
-                applicationURL: applicationURL
+                applicationURL: applicationURL,
+                isProducingAudio: isRunningOutput != 0
             )
         }
-        .sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
+        return processes.sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
+    }
+
+    private func startAutomaticRefresh() {
+        refreshTimer?.invalidate()
+        refreshTimer = Timer.scheduledTimer(withTimeInterval: 1.5, repeats: true) { [weak self] _ in
+            Task { @MainActor [weak self] in try? self?.refresh() }
+        }
     }
 
     private func owningApplicationURL(for bundleURL: URL?) -> URL? {

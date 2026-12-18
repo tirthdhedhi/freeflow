@@ -25,6 +25,10 @@ Automated tests validate bundle metadata, initial engine status, panel placement
 3. Pin an application to AirPods or USB audio, disconnect that device, and confirm FreeFlow falls back to the current default without silencing unrelated applications.
 4. Reconnect the preferred device and confirm the pinned application returns to it automatically.
 5. Repeat rapid route changes and disconnect/reconnect cycles; confirm no stuck private aggregate devices remain and ordinary playback is restored when FreeFlow quits.
+6. Start audio in a previously unseen application and confirm it appears without pressing Refresh.
+7. Pause playback for at least ten seconds and confirm its row remains with a paused status and unchanged volume, mute, and route controls.
+8. Resume playback and confirm capture and controls continue without pressing Refresh.
+9. Quit the application and confirm its row is removed automatically.
 
 ## Manual Phase 1.1 interface matrix
 
