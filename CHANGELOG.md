@@ -4,6 +4,10 @@ All notable changes to FreeFlow are documented in this file. Versions follow the
 
 ## [Unreleased]
 
+Phase 3 volume and mute functionality is implemented in the codebase and will be finalized as v0.4.0 after the Phase 2 milestone is recorded.
+
+## [0.3.0] — Phase 2
+
 ### Added
 
 - User-initiated, process-specific Core Audio capture through a private process tap and private aggregate device.
@@ -30,7 +34,8 @@ All notable changes to FreeFlow are documented in this file. Versions follow the
 ### Verification
 
 - Debug application and test builds passed; 15 automated tests passed using direct Apple `xctest` execution.
-- End-to-end permission, audible pass-through, and duplicate-playback validation remains pending before v0.3.0 is tagged.
+- The user confirmed system-audio permission, audible pass-through, callback delivery, application discovery, multiple output discovery, concurrent Dia and Spotify operation, and routing to AirPods.
+- No recording, persistence, or transmission of captured PCM was introduced.
 
 ## [0.2.1] — Phase 1.1
 
@@ -95,3 +100,4 @@ All notable changes to FreeFlow are documented in this file. Versions follow the
 [0.1.0]: https://github.com/tirthdhedhi/freeflow/releases/tag/v0.1.0
 [0.2.0]: https://github.com/tirthdhedhi/freeflow/releases/tag/v0.2.0
 [0.2.1]: https://github.com/tirthdhedhi/freeflow/releases/tag/v0.2.1
+[0.3.0]: https://github.com/tirthdhedhi/freeflow/releases/tag/v0.3.0

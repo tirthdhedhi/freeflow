@@ -1,14 +1,14 @@
 # Progress
 
-- **Current phase:** Phase 2 — Core Audio capture engine (automated implementation complete; permission/audio-path validation pending)
+- **Current phase:** Phase 3 — Per-application volume and mute (implementation and live validation complete; milestone finalization in progress)
 - **Completed:** Phase 0 foundation; Phase 1 discovery; Phase 1.1 design system; public process-tap/private-aggregate capture lifecycle; automatic concurrent management without a misleading pass-through toggle; per-process no-callback watchdogs and statistics; permission and Core Audio error presentation; automatic process-exit teardown; real-time click-free float gain/mute ramps; functional per-process volume, mute, and output-device controls; outermost application identity resolution for nested audio helpers.
-- **Pending:** Final helper-identity retest; manual light/dark, keyboard/focus, Reduce Motion, multiple-resolution and multi-display review; device arrival/removal and route-recovery matrix across built-in, Bluetooth, USB, and HDMI hardware.
+- **Pending:** Manual light/dark, keyboard/focus, Reduce Motion, multiple-resolution and multi-display review; device arrival/removal and route-recovery matrix across built-in, Bluetooth, USB, and HDMI hardware.
 - **Build status:** Passed (`xcodebuild ... build`). ARM64 bundle and ad-hoc signing completed.
 - **Test status:** 15/15 passed with direct Apple `xctest` (four XCTest and eleven Swift Testing tests), including duplex-aggregate tap selection, interleaved-to-planar channel transport, deterministic PCM pass-through, Float32/Float64 gain/mute ramps, counters, and real Core Audio discovery startup/enumeration/teardown.
-- **Known issues:** Concurrent capture, independent volume/mute, same-device operation, and multiple output discovery are confirmed on real hardware with Dia and Spotify. Helper identity resolution has an executable-path fallback but still requires a short Dia label retest. Hardware hot-plug and the full built-in/Bluetooth/USB/HDMI route-recovery matrix remain pending.
+- **Known issues:** Concurrent capture, independent volume/mute, application identity, same-device operation, multiple output discovery, and AirPods routing are confirmed on real hardware with Dia and Spotify. Hardware hot-plug and the full built-in/Bluetooth/USB/HDMI route-recovery matrix remain pending.
 - **Technical decisions:** One public macOS Core Audio process tap and private aggregate per managed process; `.muted` plus explicit output pass-through; reverse-order idempotent teardown; allocation-free callback copying; Swift atomic diagnostics sampled by the main actor; independent in-memory controls keyed by PID; no recording or persistence of PCM.
 - **Blockers:** The Xcode test-manager sandbox prevents standard test launch; direct Apple `xctest` is the verified runner. Hardware matrix access is pending.
-- **Next recommended task:** Run the documented Phase 2 permission/audio-path check, then finalize v0.3.0; independent Phase 3 gain-ramp work may continue while hardware validation is pending.
+- **Next recommended task:** Finalize the v0.3.0 capture milestone, then finalize the already validated Phase 3 gain/mute milestone as v0.4.0.
 
 ## Autonomous implementation checklist
 
@@ -20,13 +20,13 @@
 - [x] Implement real-time-safe transient PCM transport and capture counters.
 - [x] Render captured audio to the selected default output using a single muted-tap pass-through path.
 - [x] Cover deterministic buffer transport, counters, failures, process-exit cleanup, and build-time API compatibility.
-- [ ] Complete manual permission/audio-path validation or document the external blocker.
+- [x] Complete manual permission/audio-path validation or document the external blocker.
 
 ### Phase 3 — v0.4.0
 
 - [x] Implement click-free gain and mute processing with synthetic PCM tests.
 - [x] Integrate in-memory per-application control state and functional UI.
-- [ ] Validate isolation and unmanaged-application behavior.
+- [x] Validate isolation and unmanaged-application behavior.
 
 ### Phase 4 — v0.5.0
 

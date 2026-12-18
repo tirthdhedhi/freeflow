@@ -6,7 +6,7 @@ FreeFlow is an independently designed native macOS menu bar application intended
 
 ## Status
 
-Phase 1 is implemented, with the refined native interface and reusable design system shipped in version 0.2.1. FreeFlow uses public Core Audio APIs to discover output devices and applications currently producing output audio, keeps those lists current with property listeners, and presents read-only device capabilities in an adaptive, scrollable menu panel. Audio capture, processing, volume control, and routing are **not implemented**.
+Phase 2 is implemented in version 0.3.0. FreeFlow uses public Core Audio process taps and private aggregate devices to discover and manage applications currently producing audio, render transient PCM back to selected outputs, and cleanly restore ordinary playback on teardown or failure. Per-application gain, mute, and early routing work are present and are being finalized through the subsequent roadmap milestones.
 
 ## Goals and planned features
 
