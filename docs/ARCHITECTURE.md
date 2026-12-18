@@ -8,7 +8,7 @@ This document separates the implemented foundation, discovery, and Phase 2 captu
 
 `AudioDiscoveryStore` owns the UI-facing snapshot on the main actor. `CoreAudioDiscoveryService` reads output devices and Core Audio process objects using public HAL properties, identifies devices by persistent UID, filters devices without output channels, and reports name, transport, channel count, sample rate, and default status. It filters process objects to applications with active output I/O and resolves human-readable names defensively. System device/process-list listeners and per-process running-output listeners refresh immutable snapshots; shutdown removes every listener. Discovery never creates a tap or triggers capture permission.
 
-`AudioCaptureStore` automatically manages the first active audio application on the main actor; no media-looking engine toggle is exposed. `ProcessTapCaptureSession` creates a private process-specific `CATapDescription`, then creates a private aggregate whose initial composition contains both the tap and current default output. The physical output is the clock master; the tap uses maximum-quality drift compensation and remains fully muted while FreeFlow renders its processed PCM. Startup waits for the aggregate to report alive before starting its I/O procedure. Failures are typed, process exit stops capture, and teardown reverses I/O procedure, aggregate device, and tap ownership. No PCM is recorded, persisted, or transmitted.
+`AudioCaptureStore` automatically manages the first active audio application on the main actor; no media-looking engine toggle is exposed. It retains a selected output UID per active process and restarts the single managed stream when the user chooses another available output. `ProcessTapCaptureSession` creates a private process-specific `CATapDescription`, then creates a private aggregate whose initial composition contains both the tap and selected physical output. The physical output is the clock master; the tap uses maximum-quality drift compensation and remains fully muted while FreeFlow renders its processed PCM. Startup waits for the aggregate to report alive before starting its I/O procedure. A three-second no-callback watchdog performs a clean teardown and exposes a typed failure rather than leaving the interface indefinitely preparing. Process exit also stops capture, and teardown reverses I/O procedure, aggregate device, and tap ownership. No PCM is recorded, persisted, or transmitted.
 
 The render callback performs bounded buffer copies and lock-free counter increments only. It does not allocate, log, block, invoke actors, or touch UI state. The main actor samples atomic callback/frame counters every half second for diagnostics.
 
@@ -48,7 +48,7 @@ The control plane configures immutable graph state outside callbacks. The data p
 
 ### Routing and device-specific mixing
 
-Each captured application feeds only its selected device buses. Per-device mixers combine application streams with headroom and clipping policy. Route mutation builds a replacement configuration off-thread, then swaps it at a safe boundary.
+The current single-stream proof can recreate its aggregate against a selected physical device UID. Phase 4 will generalize this so each concurrently captured application feeds only its selected device buses. Per-device mixers combine application streams with headroom and clipping policy. Route mutation builds a replacement configuration off-thread, then swaps it at a safe boundary.
 
 ### Multi-device output, sample rates, and clocks
 

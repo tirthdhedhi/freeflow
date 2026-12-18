@@ -11,6 +11,7 @@ All notable changes to FreeFlow are documented in this file. Versions follow the
 - Per-application start/stop controls, live capture status, permission guidance, and automatic teardown when the source process exits.
 - Deterministic tests for audio-buffer copying, callback accounting, and capture failure guidance.
 - Click-free Float32/Float64 gain and mute processing with normalized sliders, mute controls, and synthetic PCM tests.
+- A per-application output-device picker that restarts the currently managed stream against the selected persistent Core Audio device UID.
 
 ### Fixed
 
@@ -19,6 +20,8 @@ All notable changes to FreeFlow are documented in this file. Versions follow the
 - Built the tap into the aggregate's initial composition, enabled maximum-quality drift compensation, waited for the aggregate to become alive before starting I/O, and zero-filled output buffers before rendering.
 - Hid FreeFlow's private aggregate device and its own render process from discovery results.
 - Removed the misleading play-shaped engine toggle and automatically starts audio management for an active application, keeping volume and mute available without a separate pass-through action.
+- Added a bounded startup watchdog so a tap that receives no callbacks stops cleanly, restores normal playback, and reports an actionable error instead of remaining stuck at “Starting audio controls.”
+- Refined application cards with a full-width volume control, percentage, mute state, and functional output selection; applications now appear before the device inventory.
 
 ### Verification
 

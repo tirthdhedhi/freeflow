@@ -9,10 +9,12 @@ Automated tests validate bundle metadata, initial engine status, panel placement
 1. Start audio in one application and open FreeFlow; confirm its row appears.
 2. FreeFlow should automatically initialize audio management. On first use, grant access in System Settings > Privacy & Security > Screen & System Audio Recording, then relaunch FreeFlow if macOS requests it.
 3. Confirm the row changes to “Volume and mute active” without an extra engine-start control.
-4. Listen for uninterrupted, single-copy playback on the default output: no echo, doubling, distortion, or unexpected level change.
-5. Stop and restart capture repeatedly; confirm normal playback resumes immediately and no stale aggregate device remains in Audio MIDI Setup.
-6. Quit FreeFlow while capture is active, relaunch it, and confirm normal application playback and clean discovery.
-7. Repeat denial, process termination, default-output changes, silence, and 44.1/48/96 kHz cases where hardware permits. Record outcomes without recording audio content.
+4. Select each available device from the application's output menu and confirm playback moves to that device after the stream restarts.
+5. Listen for uninterrupted, single-copy playback: no echo, doubling, distortion, or unexpected level change.
+6. If the row receives no audio callbacks, confirm it reports an error after about three seconds and ordinary playback resumes.
+7. Stop and restart capture repeatedly; confirm normal playback resumes immediately and no stale aggregate device remains in Audio MIDI Setup.
+8. Quit FreeFlow while capture is active, relaunch it, and confirm normal application playback and clean discovery.
+9. Repeat denial, process termination, default-output changes, silence, and 44.1/48/96 kHz cases where hardware permits. Record outcomes without recording audio content.
 
 ## Manual Phase 1.1 interface matrix
 

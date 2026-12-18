@@ -13,8 +13,8 @@ struct MenuBarContentView: View {
             Divider()
             ScrollView(.vertical) {
                 VStack(spacing: FreeFlowSpacing.section) {
-                    outputDevicesSection
                     activeApplicationsSection
+                    outputDevicesSection
                 }
                 .padding(FreeFlowSpacing.outer)
             }
@@ -134,8 +134,13 @@ struct MenuBarContentView: View {
                         captureStatistics: captureStatistics(for: application),
                         gain: controls.gain,
                         isMuted: controls.isMuted,
+                        outputDevices: discoveryStore.snapshot.outputDevices,
+                        selectedOutputDeviceUID: controls.outputDeviceUID
+                            ?? discoveryStore.snapshot.outputDevices.first(where: \.isDefault)?.id
+                            ?? discoveryStore.snapshot.outputDevices.first?.id,
                         setGain: { captureStore.setGain($0, for: application.processID) },
-                        toggleMute: { captureStore.toggleMute(for: application.processID) }
+                        toggleMute: { captureStore.toggleMute(for: application.processID) },
+                        setOutputDevice: { captureStore.setOutputDevice($0, for: application) }
                     )
                 }
             }

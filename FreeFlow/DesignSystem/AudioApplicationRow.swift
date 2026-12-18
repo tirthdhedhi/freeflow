@@ -7,12 +7,16 @@ struct AudioApplicationRow: View {
     let captureStatistics: AudioCaptureStatistics?
     let gain: Double
     let isMuted: Bool
+    let outputDevices: [AudioOutputDevice]
+    let selectedOutputDeviceUID: String?
     let setGain: (Double) -> Void
     let toggleMute: () -> Void
+    let setOutputDevice: (String) -> Void
 
     var body: some View {
-        HStack(spacing: FreeFlowSpacing.row) {
-            Group {
+        VStack(alignment: .leading, spacing: FreeFlowSpacing.row) {
+            HStack(spacing: FreeFlowSpacing.row) {
+                Group {
                 if let icon = NSRunningApplication(processIdentifier: application.processID)?.icon {
                     Image(nsImage: icon)
                         .resizable()
@@ -24,41 +28,68 @@ struct AudioApplicationRow: View {
                         .foregroundStyle(FreeFlowColor.secondaryText)
                 }
             }
-            .frame(width: FreeFlowIconSize.container, height: FreeFlowIconSize.container)
-            .accessibilityHidden(true)
+                .frame(width: FreeFlowIconSize.container, height: FreeFlowIconSize.container)
+                .accessibilityHidden(true)
 
-            VStack(alignment: .leading, spacing: 2) {
-                Text(application.name)
-                    .font(FreeFlowTypography.primaryRow)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(application.name)
+                        .font(FreeFlowTypography.primaryRow)
+                        .foregroundStyle(FreeFlowColor.primaryText)
+                        .lineLimit(2)
+                        .truncationMode(.middle)
+                    Text(activityDescription)
+                        .font(FreeFlowTypography.secondary)
+                        .foregroundStyle(FreeFlowColor.secondaryText)
+                }
+
+                Spacer(minLength: FreeFlowSpacing.compact)
+
+                Button(action: toggleMute) {
+                    Image(systemName: isMuted ? "speaker.slash.fill" : "speaker.wave.2.fill")
+                        .frame(width: 18, height: 18)
+                }
+                .buttonStyle(.borderless)
+                .disabled(!isCaptured)
+                .help(isMuted ? "Unmute \(application.name)" : "Mute \(application.name)")
+                .accessibilityLabel(isMuted ? "Unmute \(application.name)" : "Mute \(application.name)")
+            }
+
+            HStack(spacing: FreeFlowSpacing.row) {
+                Slider(value: Binding(get: { gain }, set: { newValue in setGain(newValue) }), in: 0...1)
+                    .disabled(!isCaptured)
+                    .accessibilityLabel("Volume for \(application.name)")
+                    .accessibilityValue("\(Int(gain * 100)) percent")
+                Text("\(Int(gain * 100))%")
+                    .font(FreeFlowTypography.primaryRow.monospacedDigit())
                     .foregroundStyle(FreeFlowColor.primaryText)
-                    .lineLimit(2)
-                    .truncationMode(.middle)
-                Text(activityDescription)
-                    .font(FreeFlowTypography.secondary)
+                    .frame(width: 38, alignment: .trailing)
+            }
+            .disabled(!isCaptured)
+
+            HStack(spacing: FreeFlowSpacing.row) {
+                Image(systemName: "speaker.wave.2")
                     .foregroundStyle(FreeFlowColor.secondaryText)
+                    .accessibilityHidden(true)
+                Picker("Output device for \(application.name)", selection: outputDeviceSelection) {
+                    ForEach(outputDevices) { device in
+                        Text(device.name).tag(Optional(device.id))
+                    }
+                }
+                .labelsHidden()
+                .pickerStyle(.menu)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .disabled(outputDevices.isEmpty)
             }
-
-            Spacer(minLength: FreeFlowSpacing.compact)
-
-            Slider(
-                value: Binding(get: { gain }, set: setGain),
-                in: 0...1
-            )
-            .frame(width: 64)
-            .disabled(!isCaptured)
-            .accessibilityLabel("Volume for \(application.name)")
-            .accessibilityValue("\(Int(gain * 100)) percent")
-
-            Button(action: toggleMute) {
-                Image(systemName: isMuted ? "speaker.slash.fill" : "speaker.wave.2.fill")
-                    .frame(width: 18, height: 18)
-            }
-            .buttonStyle(.borderless)
-            .disabled(!isCaptured)
-            .help(isMuted ? "Unmute \(application.name)" : "Mute \(application.name)")
-            .accessibilityLabel(isMuted ? "Unmute \(application.name)" : "Mute \(application.name)")
-
         }
+    }
+
+    private var outputDeviceSelection: Binding<String?> {
+        Binding(
+            get: { selectedOutputDeviceUID },
+            set: { newValue in
+                if let newValue { setOutputDevice(newValue) }
+            }
+        )
     }
 
     private var activityDescription: String {

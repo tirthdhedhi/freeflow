@@ -10,16 +10,26 @@ final class AudioCaptureStore: ObservableObject {
     private let session = ProcessTapCaptureSession()
     private var statisticsTimer: Timer?
     private var attemptedProcessIDs = Set<pid_t>()
+    private var emptyCallbackPolls = 0
+    private var latestSnapshot = AudioDiscoverySnapshot.empty
 
     func start(process: AudioProcess, outputDevices: [AudioOutputDevice]) {
         guard selectedProcessID != process.processID else { return }
         if selectedProcessID != nil { stop() }
         attemptedProcessIDs.insert(process.processID)
 
-        guard let outputDevice = outputDevices.first(where: \.isDefault) ?? outputDevices.first else {
+        let preferredUID = controls(for: process.processID).outputDeviceUID
+        guard let outputDevice = outputDevices.first(where: { $0.id == preferredUID })
+            ?? outputDevices.first(where: \.isDefault)
+            ?? outputDevices.first
+        else {
             state = .failed(.invalidSelection)
             return
         }
+
+        var control = controls(for: process.processID)
+        control.outputDeviceUID = outputDevice.id
+        controls[process.processID] = control
 
         state = .preparing
         do {
@@ -31,6 +41,7 @@ final class AudioCaptureStore: ObservableObject {
             selectedProcessID = process.processID
             applyControls(for: process.processID)
             state = .running(session.statistics())
+            emptyCallbackPolls = 0
             startStatisticsTimer()
         } catch let failure as AudioCaptureFailure {
             selectedProcessID = nil
@@ -44,6 +55,7 @@ final class AudioCaptureStore: ObservableObject {
     func stop() {
         statisticsTimer?.invalidate()
         statisticsTimer = nil
+        emptyCallbackPolls = 0
         guard selectedProcessID != nil else {
             state = .idle
             return
@@ -55,6 +67,7 @@ final class AudioCaptureStore: ObservableObject {
     }
 
     func reconcile(snapshot: AudioDiscoverySnapshot) {
+        latestSnapshot = snapshot
         let activeIDs = Set(snapshot.activeProcesses.map(\.processID))
         attemptedProcessIDs.formIntersection(activeIDs)
 
@@ -88,6 +101,22 @@ final class AudioCaptureStore: ObservableObject {
         applyControls(for: processID)
     }
 
+    func setOutputDevice(_ deviceUID: String, for process: AudioProcess) {
+        guard latestSnapshot.outputDevices.contains(where: { $0.id == deviceUID }) else {
+            state = .failed(.invalidSelection)
+            return
+        }
+
+        var value = controls(for: process.processID)
+        guard value.outputDeviceUID != deviceUID else { return }
+        value.outputDeviceUID = deviceUID
+        controls[process.processID] = value
+
+        if selectedProcessID != nil { stop() }
+        attemptedProcessIDs.remove(process.processID)
+        start(process: process, outputDevices: latestSnapshot.outputDevices)
+    }
+
     private func applyControls(for processID: pid_t) {
         guard selectedProcessID == processID else { return }
         let value = controls(for: processID)
@@ -99,7 +128,21 @@ final class AudioCaptureStore: ObservableObject {
         statisticsTimer = Timer.scheduledTimer(withTimeInterval: 0.5, repeats: true) { [weak self] _ in
             Task { @MainActor [weak self] in
                 guard let self, selectedProcessID != nil else { return }
-                state = .running(session.statistics())
+                let statistics = session.statistics()
+                if statistics.callbackCount == 0 {
+                    emptyCallbackPolls += 1
+                    if emptyCallbackPolls >= 6 {
+                        session.stop()
+                        selectedProcessID = nil
+                        statisticsTimer?.invalidate()
+                        statisticsTimer = nil
+                        state = .failed(.noAudioReceived)
+                        return
+                    }
+                } else {
+                    emptyCallbackPolls = 0
+                }
+                state = .running(statistics)
             }
         }
     }
