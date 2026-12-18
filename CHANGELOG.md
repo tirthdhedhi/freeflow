@@ -22,6 +22,7 @@ All notable changes to FreeFlow are documented in this file. Versions follow the
 - Removed the misleading play-shaped engine toggle and automatically starts audio management for an active application, keeping volume and mute available without a separate pass-through action.
 - Added a bounded startup watchdog so a tap that receives no callbacks stops cleanly, restores normal playback, and reports an actionable error instead of remaining stuck at “Starting audio controls.”
 - Refined application cards with a full-width volume control, percentage, mute state, and functional output selection; applications now appear before the device inventory.
+- Forced aggregate I/O startup and separated process-wide capture from the selected destination device, preventing a valid process tap from remaining idle or listening only to audio already bound for the destination.
 
 ### Verification
 

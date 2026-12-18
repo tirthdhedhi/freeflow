@@ -25,9 +25,7 @@ final class ProcessTapCaptureSession {
         counters.reset()
 
         let tapDescription = CATapDescription(
-            processes: [selection.processObjectID],
-            deviceUID: selection.outputDeviceUID,
-            stream: 0
+            stereoMixdownOfProcesses: [selection.processObjectID]
         )
         tapDescription.name = "FreeFlow \(selection.processID)"
         tapDescription.uuid = UUID()
@@ -93,7 +91,7 @@ final class ProcessTapCaptureSession {
             kAudioAggregateDeviceUIDKey: "dev.tirthdhedhi.freeflow.capture.\(UUID().uuidString)",
             kAudioAggregateDeviceIsPrivateKey: true,
             kAudioAggregateDeviceIsStackedKey: false,
-            kAudioAggregateDeviceTapAutoStartKey: true,
+            kAudioAggregateDeviceTapAutoStartKey: false,
             kAudioAggregateDeviceMainSubDeviceKey: outputDeviceUID,
             kAudioAggregateDeviceSubDeviceListKey: [[kAudioSubDeviceUIDKey: outputDeviceUID]],
             kAudioAggregateDeviceTapListKey: [[
