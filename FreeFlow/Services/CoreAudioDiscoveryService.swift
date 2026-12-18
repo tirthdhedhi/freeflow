@@ -19,6 +19,7 @@ final class CoreAudioDiscoveryService: AudioDiscoveryProviding {
     private let listenerQueue = DispatchQueue.main
     private var isStarted = false
     private var processListenerIDs = Set<AudioObjectID>()
+    private var lastKnownDefaultOutputUID: String?
 
     private lazy var hardwareListener: AudioObjectPropertyListenerBlock = { [weak self] _, _ in
         MainActor.assumeIsolated { try? self?.refresh() }
@@ -32,10 +33,12 @@ final class CoreAudioDiscoveryService: AudioDiscoveryProviding {
         try addSystemListener(selector: kAudioHardwarePropertyDevices)
         do {
             try addSystemListener(selector: kAudioHardwarePropertyDefaultOutputDevice)
+            try addSystemListener(selector: kAudioHardwarePropertyDefaultSystemOutputDevice)
             try addSystemListener(selector: kAudioHardwarePropertyProcessObjectList)
         } catch {
             removeSystemListener(selector: kAudioHardwarePropertyDevices)
             removeSystemListener(selector: kAudioHardwarePropertyDefaultOutputDevice)
+            removeSystemListener(selector: kAudioHardwarePropertyDefaultSystemOutputDevice)
             throw error
         }
         isStarted = true
@@ -51,6 +54,7 @@ final class CoreAudioDiscoveryService: AudioDiscoveryProviding {
         guard isStarted else { return }
         removeSystemListener(selector: kAudioHardwarePropertyDevices)
         removeSystemListener(selector: kAudioHardwarePropertyDefaultOutputDevice)
+        removeSystemListener(selector: kAudioHardwarePropertyDefaultSystemOutputDevice)
         removeSystemListener(selector: kAudioHardwarePropertyProcessObjectList)
         removeProcessListeners()
         isStarted = false
@@ -82,8 +86,12 @@ final class CoreAudioDiscoveryService: AudioDiscoveryProviding {
             objectID: systemObject,
             selector: kAudioHardwarePropertyDefaultOutputDevice
         )) ?? kAudioObjectUnknown
+        let systemDefaultDevice: AudioObjectID = (try? CoreAudioPropertyReader.value(
+            objectID: systemObject,
+            selector: kAudioHardwarePropertyDefaultSystemOutputDevice
+        )) ?? kAudioObjectUnknown
 
-        return deviceIDs.compactMap { deviceID in
+        let discoveredDevices: [(objectID: AudioObjectID, device: AudioOutputDevice)] = deviceIDs.compactMap { deviceID in
             guard let channelCount = try? CoreAudioPropertyReader.outputChannelCount(deviceID: deviceID),
                   channelCount > 0,
                   let uid = try? CoreAudioPropertyReader.string(objectID: deviceID, selector: kAudioDevicePropertyDeviceUID),
@@ -98,13 +106,30 @@ final class CoreAudioDiscoveryService: AudioDiscoveryProviding {
                 objectID: deviceID,
                 selector: kAudioDevicePropertyNominalSampleRate
             )) ?? 0
-            return AudioOutputDevice(
+            return (deviceID, AudioOutputDevice(
                 id: uid,
                 name: name,
                 transport: AudioDeviceTransport(coreAudioValue: transportValue),
                 channelCount: channelCount,
                 nominalSampleRate: sampleRate,
-                isDefault: deviceID == defaultDevice
+                isDefault: false
+            ))
+        }
+        let resolvedDefaultUID = discoveredDevices.first(where: { $0.objectID == defaultDevice })?.device.id
+            ?? discoveredDevices.first(where: { $0.objectID == systemDefaultDevice })?.device.id
+            ?? lastKnownDefaultOutputUID.flatMap { knownUID in
+                discoveredDevices.first(where: { $0.device.id == knownUID })?.device.id
+            }
+        if let resolvedDefaultUID { lastKnownDefaultOutputUID = resolvedDefaultUID }
+
+        return discoveredDevices.map { entry in
+            AudioOutputDevice(
+                id: entry.device.id,
+                name: entry.device.name,
+                transport: entry.device.transport,
+                channelCount: entry.device.channelCount,
+                nominalSampleRate: entry.device.nominalSampleRate,
+                isDefault: entry.device.id == resolvedDefaultUID
             )
         }
         .sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }

@@ -64,10 +64,12 @@ enum AudioRouteResolver {
     ) -> AudioOutputDevice? {
         switch preference {
         case .systemDefault:
-            return devices.first(where: \.isDefault) ?? devices.first
+            return devices.first(where: \.isDefault)
+                ?? devices.first(where: { $0.transport == .builtIn })
         case let .device(uid):
             return devices.first(where: { $0.id == uid })
                 ?? devices.first(where: \.isDefault)
+                ?? devices.first(where: { $0.transport == .builtIn })
                 ?? devices.first
         }
     }

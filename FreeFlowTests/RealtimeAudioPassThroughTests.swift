@@ -120,6 +120,16 @@ struct RealtimeAudioPassThroughTests {
         #expect(AudioRouteResolver.outputDevice(for: .systemDefault, in: devices)?.id == "speakers")
     }
 
+    @Test func missingDefaultPrefersBuiltInOutputOverVirtualDevices() {
+        let devices = [
+            outputDevice(id: "teams", transport: .virtual, isDefault: false),
+            outputDevice(id: "speakers", transport: .builtIn, isDefault: false),
+            outputDevice(id: "usb", transport: .usb, isDefault: false)
+        ]
+
+        #expect(AudioRouteResolver.outputDevice(for: .systemDefault, in: devices)?.id == "speakers")
+    }
+
     @Test func explicitRouteFallsBackSafelyWhenDeviceDisappears() {
         let devices = [outputDevice(id: "speakers", isDefault: true)]
 
@@ -135,11 +145,15 @@ struct RealtimeAudioPassThroughTests {
         #expect(AudioRouteResolver.outputDevice(for: .device(uid: "airpods"), in: devices)?.id == "airpods")
     }
 
-    private func outputDevice(id: String, isDefault: Bool) -> AudioOutputDevice {
+    private func outputDevice(
+        id: String,
+        transport: AudioDeviceTransport = .builtIn,
+        isDefault: Bool
+    ) -> AudioOutputDevice {
         AudioOutputDevice(
             id: id,
             name: id,
-            transport: .builtIn,
+            transport: transport,
             channelCount: 2,
             nominalSampleRate: 48_000,
             isDefault: isDefault

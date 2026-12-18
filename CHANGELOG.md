@@ -11,6 +11,10 @@ All notable changes to FreeFlow are documented in this file. Versions follow the
 - A System Default route option and an explicit fallback status message when a pinned device is unavailable.
 - Deterministic tests for default tracking, missing-device fallback, and preferred-device restoration.
 
+### Fixed
+
+- System Default no longer falls through to the first alphabetically discovered virtual or USB device when Core Audio briefly omits its default marker.
+
 ## [0.4.0] — Phase 3
 
 ### Added
