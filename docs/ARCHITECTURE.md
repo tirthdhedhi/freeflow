@@ -44,7 +44,7 @@ The control plane configures immutable graph state outside callbacks. The data p
 
 ### Volume and mute (Phase 3 processing implemented)
 
-`RealtimeGainProcessor` consumes an atomic normalized target and applies a bounded linear ramp to Float32 or Float64 PCM. Mute is represented as a zero target gain, avoiding separate discontinuous behavior. Each discovered process has independent in-memory UI control state; the selected Phase 2 pass-through session consumes that process's state. Concurrent per-application capture isolation remains an end-to-end validation and later graph-expansion task.
+`RealtimeGainProcessor` consumes an atomic normalized target and applies a bounded linear ramp to Float32 or Float64 PCM. Mute is represented as a zero target gain, avoiding separate discontinuous behavior. Each discovered process has independent in-memory UI control state and its own pass-through session consumes only that process's state. Concurrent per-application isolation has been validated with Dia and Spotify.
 
 ### Routing and device-specific mixing
 

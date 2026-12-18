@@ -4,7 +4,20 @@ All notable changes to FreeFlow are documented in this file. Versions follow the
 
 ## [Unreleased]
 
-Phase 3 volume and mute functionality is implemented in the codebase and will be finalized as v0.4.0 after the Phase 2 milestone is recorded.
+## [0.4.0] — Phase 3
+
+### Added
+
+- Independent click-free volume and mute processing for every active audio application.
+- Concurrent per-process capture sessions, controls, status, statistics, and failure isolation.
+- Application ownership resolution that presents Dia and other nested browser/Electron helpers with the correct outer application name and icon.
+- Functional per-application output selection as an early foundation for the Phase 4 routing milestone.
+
+### Verification
+
+- Debug application and test builds passed; all 15 automated tests passed.
+- The user confirmed independent controls with concurrent Dia and Spotify audio, correct Dia identity, multiple output discovery, and successful AirPods routing.
+- Device removal/reconnection and persisted routes remain Phase 4/7 work and are not claimed by this release.
 
 ## [0.3.0] — Phase 2
 
@@ -101,3 +114,4 @@ Phase 3 volume and mute functionality is implemented in the codebase and will be
 [0.2.0]: https://github.com/tirthdhedhi/freeflow/releases/tag/v0.2.0
 [0.2.1]: https://github.com/tirthdhedhi/freeflow/releases/tag/v0.2.1
 [0.3.0]: https://github.com/tirthdhedhi/freeflow/releases/tag/v0.3.0
+[0.4.0]: https://github.com/tirthdhedhi/freeflow/releases/tag/v0.4.0
