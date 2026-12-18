@@ -1,5 +1,6 @@
 import AppKit
 import CoreAudio
+import Darwin
 import Foundation
 
 @MainActor
@@ -127,7 +128,9 @@ final class CoreAudioDiscoveryService: AudioDiscoveryProviding {
                 selector: kAudioProcessPropertyBundleID
             )
             let runningApplication = NSRunningApplication(processIdentifier: pid)
-            let applicationURL = owningApplicationURL(for: runningApplication?.bundleURL)
+            let applicationURL = owningApplicationURL(
+                for: runningApplication?.bundleURL ?? executableURL(for: pid)
+            )
             let owningBundle = applicationURL.flatMap(Bundle.init(url:))
             let name = owningBundle?.object(forInfoDictionaryKey: "CFBundleDisplayName") as? String
                 ?? owningBundle?.object(forInfoDictionaryKey: "CFBundleName") as? String
@@ -156,6 +159,14 @@ final class CoreAudioDiscoveryService: AudioDiscoveryProviding {
             candidate.deleteLastPathComponent()
         }
         return outermostApplication ?? bundleURL
+    }
+
+    private func executableURL(for processID: pid_t) -> URL? {
+        var pathBuffer = [CChar](repeating: 0, count: Int(MAXPATHLEN) * 4)
+        let length = proc_pidpath(processID, &pathBuffer, UInt32(pathBuffer.count))
+        guard length > 0 else { return nil }
+        let bytes = pathBuffer.prefix { $0 != 0 }.map(UInt8.init(bitPattern:))
+        return URL(fileURLWithPath: String(decoding: bytes, as: UTF8.self))
     }
 
     private func addSystemListener(selector: AudioObjectPropertySelector) throws {

@@ -25,6 +25,7 @@ All notable changes to FreeFlow are documented in this file. Versions follow the
 - Refined application cards with a full-width volume control, percentage, mute state, and functional output selection; applications now appear before the device inventory.
 - Forced aggregate I/O startup and separated process-wide capture from the selected destination device, preventing a valid process tap from remaining idle or listening only to audio already bound for the destination.
 - Resolved nested browser and Electron audio helpers to the outermost owning application name and icon, including Dia instead of its generic helper process.
+- Added executable-path identity fallback for audio helper PIDs that AppKit does not register as running applications.
 
 ### Verification
 
