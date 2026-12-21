@@ -7,8 +7,12 @@ final class ProcessTapCaptureSession {
 
     private var tapID = AudioObjectID(kAudioObjectUnknown)
     private var aggregateDeviceID = AudioObjectID(kAudioObjectUnknown)
+    private var overloadListener: AudioObjectPropertyListenerBlock?
     private var ioProcID: AudioDeviceIOProcID?
     private let counters = RealtimeAudioCounters()
+    private var outputGain: RealtimeOutputGain?
+    private var outputChannelMap: [Int] = []
+    private var outputChannelRanges: [String: Range<Int>] = [:]
     private var gainProcessor: RealtimeGainProcessor?
     private var started = false
 
@@ -16,7 +20,7 @@ final class ProcessTapCaptureSession {
         stop()
     }
 
-    func start(selection: AudioCaptureSelection, initialGain: Double = 1, muted: Bool = false) throws {
+    func start(selection: AudioCaptureSelection, initialGain: Double = 1, muted: Bool = false, outputVolumes: [String: Double] = [:]) throws {
         guard !started,
               selection.processObjectID != kAudioObjectUnknown,
               !selection.outputDeviceUID.isEmpty
@@ -42,8 +46,24 @@ final class ProcessTapCaptureSession {
                 throw AudioCaptureFailure.unsupportedFormat
             }
             self.gainProcessor = gainProcessor
-            try createAggregateDevice(outputDeviceUID: selection.outputDeviceUID, tapUUID: tapDescription.uuid)
+            let allDevices: [AudioObjectID] = try CoreAudioPropertyReader.array(
+                objectID: AudioObjectID(kAudioObjectSystemObject), selector: kAudioHardwarePropertyDevices)
+            var channelGains: [Double] = []
+            for uid in [selection.outputDeviceUID] + selection.additionalOutputDeviceUIDs {
+                guard let device = allDevices.first(where: {
+                    (try? CoreAudioPropertyReader.string(objectID: $0, selector: kAudioDevicePropertyDeviceUID)) == uid
+                }) else { throw AudioCaptureFailure.invalidSelection }
+                let count = try CoreAudioPropertyReader.outputChannelCount(deviceID: device)
+                guard count > 0, channelGains.count + count <= 128 else { throw AudioCaptureFailure.unsupportedFormat }
+                outputChannelRanges[uid] = channelGains.count..<(channelGains.count + count)
+                outputChannelMap.append(contentsOf: (0..<count).map { $0 % max(1, Int(format.mChannelsPerFrame)) })
+                channelGains.append(contentsOf: repeatElement(outputVolumes[uid] ?? 1, count: count))
+            }
+            outputGain = RealtimeOutputGain(initialGains: channelGains)
+            try createAggregateDevice(outputDeviceUID: selection.outputDeviceUID, additionalUIDs: selection.additionalOutputDeviceUIDs, tapUUID: tapDescription.uuid)
             try waitForAggregateDeviceToBecomeAlive()
+            installOverloadDiagnostics()
+            try validateRenderFormat()
             try createIOProc()
             try check(AudioDeviceStart(aggregateDeviceID, ioProcID), operation: "Start capture I/O")
             started = true
@@ -54,6 +74,12 @@ final class ProcessTapCaptureSession {
     }
 
     func stop() {
+        if let overloadListener, aggregateDeviceID != kAudioObjectUnknown {
+            var address = AudioObjectPropertyAddress(mSelector: kAudioDeviceProcessorOverload,
+                mScope: kAudioObjectPropertyScopeGlobal, mElement: kAudioObjectPropertyElementMain)
+            AudioObjectRemovePropertyListenerBlock(aggregateDeviceID, &address, .main, overloadListener)
+            self.overloadListener = nil
+        }
         if aggregateDeviceID != kAudioObjectUnknown, let ioProcID {
             if started { AudioDeviceStop(aggregateDeviceID, ioProcID) }
             AudioDeviceDestroyIOProcID(aggregateDeviceID, ioProcID)
@@ -69,10 +95,17 @@ final class ProcessTapCaptureSession {
             tapID = kAudioObjectUnknown
         }
         gainProcessor = nil
+        outputGain = nil
+        outputChannelRanges.removeAll()
+        outputChannelMap.removeAll()
     }
 
     func setGain(_ gain: Double, muted: Bool) {
         gainProcessor?.setGain(gain, muted: muted)
+    }
+
+    func setOutputVolumes(_ values: [String: Double]) {
+        for (uid, channels) in outputChannelRanges { outputGain?.setGain(values[uid] ?? 1, channels: channels) }
     }
 
     func statistics() -> AudioCaptureStatistics {
@@ -81,19 +114,26 @@ final class ProcessTapCaptureSession {
             callbackCount: snapshot.callbackCount,
             frameCount: snapshot.frameCount,
             sampleRate: format.mSampleRate,
-            channelCount: format.mChannelsPerFrame
+            channelCount: format.mChannelsPerFrame,
+            peak: gainProcessor?.peak ?? 0,
+            clippedSamples: gainProcessor?.clippedSamples ?? 0,
+            renderOverloads: counters.overloads
         )
     }
 
-    private func createAggregateDevice(outputDeviceUID: String, tapUUID: UUID) throws {
+    private func createAggregateDevice(outputDeviceUID: String, additionalUIDs: [String], tapUUID: UUID) throws {
         let description: [String: Any] = [
             kAudioAggregateDeviceNameKey: "FreeFlow Private Capture",
             kAudioAggregateDeviceUIDKey: "dev.tirthdhedhi.freeflow.capture.\(UUID().uuidString)",
             kAudioAggregateDeviceIsPrivateKey: true,
-            kAudioAggregateDeviceIsStackedKey: false,
+            kAudioAggregateDeviceIsStackedKey: !additionalUIDs.isEmpty,
             kAudioAggregateDeviceTapAutoStartKey: false,
             kAudioAggregateDeviceMainSubDeviceKey: outputDeviceUID,
-            kAudioAggregateDeviceSubDeviceListKey: [[kAudioSubDeviceUIDKey: outputDeviceUID]],
+            kAudioAggregateDeviceSubDeviceListKey: ([outputDeviceUID] + additionalUIDs).enumerated().map { index, uid in
+                [kAudioSubDeviceUIDKey: uid,
+                 kAudioSubDeviceDriftCompensationKey: index != 0,
+                 kAudioSubDeviceDriftCompensationQualityKey: kAudioAggregateDriftCompensationMaxQuality] as [String: Any]
+            },
             kAudioAggregateDeviceTapListKey: [[
                 kAudioSubTapUIDKey: tapUUID.uuidString,
                 kAudioSubTapDriftCompensationKey: true,
@@ -127,11 +167,38 @@ final class ProcessTapCaptureSession {
         )
     }
 
+    private func installOverloadDiagnostics() {
+        let counters = counters
+        let listener: AudioObjectPropertyListenerBlock = { _, _ in counters.recordOverload() }
+        var address = AudioObjectPropertyAddress(mSelector: kAudioDeviceProcessorOverload,
+            mScope: kAudioObjectPropertyScopeGlobal, mElement: kAudioObjectPropertyElementMain)
+        if AudioObjectAddPropertyListenerBlock(aggregateDeviceID, &address, .main, listener) == noErr {
+            overloadListener = listener
+        }
+    }
+
+    private func validateRenderFormat() throws {
+        let streams: [AudioObjectID] = try CoreAudioPropertyReader.array(
+            objectID: aggregateDeviceID, selector: kAudioDevicePropertyStreams, scope: kAudioDevicePropertyScopeOutput)
+        var channels = 0
+        for stream in streams {
+            let output: AudioStreamBasicDescription = try CoreAudioPropertyReader.value(
+                objectID: stream, as: AudioStreamBasicDescription.self, selector: kAudioStreamPropertyVirtualFormat)
+            guard output.mFormatID == kAudioFormatLinearPCM,
+                  output.mFormatFlags & kAudioFormatFlagIsFloat != 0,
+                  output.mBitsPerChannel == format.mBitsPerChannel else { throw AudioCaptureFailure.unsupportedFormat }
+            channels += Int(output.mChannelsPerFrame)
+        }
+        guard channels == outputChannelMap.count else { throw AudioCaptureFailure.unsupportedFormat }
+    }
+
     private func createIOProc() throws {
         let counters = counters
-        guard let gainProcessor else { throw AudioCaptureFailure.unsupportedFormat }
+        guard let gainProcessor, let outputGain else { throw AudioCaptureFailure.unsupportedFormat }
         let bytesPerSample = format.mBitsPerChannel / 8
-        let bytesPerFrame = format.mBytesPerFrame
+        let outputChannelMap = outputChannelMap
+        let bits = format.mBitsPerChannel
+        let tapChannelCount = Int(format.mChannelsPerFrame)
         var createdIOProc: AudioDeviceIOProcID?
         let status = AudioDeviceCreateIOProcIDWithBlock(&createdIOProc, aggregateDeviceID, nil) {
             _, inputData, _, outputData, _ in
@@ -143,9 +210,17 @@ final class ProcessTapCaptureSession {
                 input: inputData,
                 output: outputData,
                 bytesPerSample: bytesPerSample,
-                counters: counters
+                counters: counters,
+                sourceChannelCount: tapChannelCount,
+                outputChannelMap: outputChannelMap
             )
-            gainProcessor.process(outputData, frameCount: inputData.pointee.mBuffers.mDataByteSize / max(1, bytesPerFrame))
+            let renderedFrames = UnsafeMutableAudioBufferListPointer(outputData).reduce(UInt32.max) {
+                min($0, $1.mDataByteSize / max(1, bytesPerSample * $1.mNumberChannels))
+            }
+            if renderedFrames != UInt32.max {
+                gainProcessor.process(outputData, frameCount: renderedFrames)
+                outputGain.process(outputData, frames: renderedFrames, bits: bits)
+            }
         }
         try check(status, operation: "Create capture I/O callback")
         guard let createdIOProc else {

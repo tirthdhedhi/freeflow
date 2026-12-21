@@ -14,6 +14,9 @@ struct AudioCaptureStatistics: Equatable, Sendable {
     let frameCount: UInt64
     let sampleRate: Double
     let channelCount: UInt32
+    var peak: Double = 0
+    var clippedSamples: UInt64 = 0
+    var renderOverloads: UInt64 = 0
 }
 
 enum AudioCaptureFailure: Error, Equatable, Sendable, CustomStringConvertible {
@@ -43,6 +46,7 @@ struct AudioCaptureSelection: Equatable, Sendable {
     let processObjectID: AudioObjectID
     let processID: pid_t
     let outputDeviceUID: String
+    var additionalOutputDeviceUIDs: [String] = []
 }
 
 struct ApplicationAudioControls: Equatable, Sendable {
@@ -50,14 +54,29 @@ struct ApplicationAudioControls: Equatable, Sendable {
     var isMuted = false
     var routePreference = AudioRoutePreference.systemDefault
     var activeOutputDeviceUID: String?
+    var activeOutputDeviceUIDs: [String] = []
 }
 
 enum AudioRoutePreference: Hashable, Sendable {
     case systemDefault
     case device(uid: String)
+    case devices(uids: [String])
 }
 
 enum AudioRouteResolver {
+    static func outputDevices(for preference: AudioRoutePreference, in devices: [AudioOutputDevice]) -> [AudioOutputDevice] {
+        if case let .devices(uids) = preference {
+            var seen = Set<String>()
+            let available = uids.compactMap { uid -> AudioOutputDevice? in
+                guard seen.insert(uid).inserted else { return nil }
+                return devices.first { $0.id == uid }
+            }
+            if !available.isEmpty { return available }
+            return outputDevice(for: .systemDefault, in: devices).map { [$0] } ?? []
+        }
+        return outputDevice(for: preference, in: devices).map { [$0] } ?? []
+    }
+
     static func outputDevice(
         for preference: AudioRoutePreference,
         in devices: [AudioOutputDevice]
@@ -65,11 +84,33 @@ enum AudioRouteResolver {
         switch preference {
         case .systemDefault:
             return devices.first(where: \.isDefault)
+        case let .devices(uids):
+            return outputDevices(for: .devices(uids: uids), in: devices).first
         case let .device(uid):
             return devices.first(where: { $0.id == uid })
                 ?? devices.first(where: \.isDefault)
                 ?? devices.first(where: { $0.transport == .builtIn })
                 ?? devices.first
         }
+    }
+}
+
+struct AudioAutomationCommand: Equatable {
+    let action: String
+    let applicationIdentity: String?
+    let value: String?
+
+    init?(url: URL) {
+        guard url.scheme?.lowercased() == "freeflow", let host = url.host,
+              ["volume", "mute", "route", "profile"].contains(host),
+              let components = URLComponents(url: url, resolvingAgainstBaseURL: false)
+        else { return nil }
+        let items = components.queryItems ?? []
+        guard Set(items.map(\.name)).count == items.count,
+              items.allSatisfy({ ["app", "value"].contains($0.name) }) else { return nil }
+        action = host
+        applicationIdentity = items.first { $0.name == "app" }?.value.map { "bundle:\($0)" }
+        value = items.first { $0.name == "value" }?.value
+        guard value != nil, host == "profile" || applicationIdentity != nil else { return nil }
     }
 }

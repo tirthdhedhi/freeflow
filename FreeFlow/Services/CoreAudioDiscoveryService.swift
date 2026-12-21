@@ -17,14 +17,30 @@ final class CoreAudioDiscoveryService: AudioDiscoveryProviding {
 
     private let systemObject = AudioObjectID(kAudioObjectSystemObject)
     private let listenerQueue = DispatchQueue.main
+    private var clockSamples: [String: (sample: Double, host: UInt64, rate: Double)] = [:]
+    private let hostNanosecondsPerTick: Double = {
+        var info = mach_timebase_info_data_t()
+        mach_timebase_info(&info)
+        return Double(info.numer) / Double(info.denom)
+    }()
+    private var serviceGeneration: UInt64 = 0
     private var isStarted = false
     private var processListenerIDs = Set<AudioObjectID>()
     private var rememberedProcessIDs = Set<AudioObjectID>()
     private var lastKnownDefaultOutputUID: String?
     private var refreshTimer: Timer?
 
-    private lazy var hardwareListener: AudioObjectPropertyListenerBlock = { [weak self] _, _ in
-        MainActor.assumeIsolated { try? self?.refresh() }
+    private lazy var hardwareListener: AudioObjectPropertyListenerBlock = { [weak self] count, addresses in
+        let serviceRestarted = (0..<Int(count)).contains { addresses[$0].mSelector == kAudioHardwarePropertyServiceRestarted }
+        MainActor.assumeIsolated {
+            guard let self else { return }
+            if serviceRestarted {
+                self.serviceGeneration &+= 1
+                self.stop()
+                self.lastKnownDefaultOutputUID = nil
+                try? self.start()
+            } else { try? self.refresh() }
+        }
     }
     private lazy var processStateListener: AudioObjectPropertyListenerBlock = { [weak self] _, _ in
         MainActor.assumeIsolated { try? self?.refresh() }
@@ -37,10 +53,13 @@ final class CoreAudioDiscoveryService: AudioDiscoveryProviding {
             try addSystemListener(selector: kAudioHardwarePropertyDefaultOutputDevice)
             try addSystemListener(selector: kAudioHardwarePropertyDefaultSystemOutputDevice)
             try addSystemListener(selector: kAudioHardwarePropertyProcessObjectList)
+            try addSystemListener(selector: kAudioHardwarePropertyServiceRestarted)
         } catch {
             removeSystemListener(selector: kAudioHardwarePropertyDevices)
             removeSystemListener(selector: kAudioHardwarePropertyDefaultOutputDevice)
             removeSystemListener(selector: kAudioHardwarePropertyDefaultSystemOutputDevice)
+            removeSystemListener(selector: kAudioHardwarePropertyProcessObjectList)
+            removeSystemListener(selector: kAudioHardwarePropertyServiceRestarted)
             throw error
         }
         isStarted = true
@@ -61,8 +80,10 @@ final class CoreAudioDiscoveryService: AudioDiscoveryProviding {
         removeSystemListener(selector: kAudioHardwarePropertyDefaultOutputDevice)
         removeSystemListener(selector: kAudioHardwarePropertyDefaultSystemOutputDevice)
         removeSystemListener(selector: kAudioHardwarePropertyProcessObjectList)
+        removeSystemListener(selector: kAudioHardwarePropertyServiceRestarted)
         removeProcessListeners()
         rememberedProcessIDs.removeAll()
+        clockSamples.removeAll()
         isStarted = false
     }
 
@@ -79,7 +100,8 @@ final class CoreAudioDiscoveryService: AudioDiscoveryProviding {
         synchronizeProcessListeners(with: Set(processObjectIDs))
         onChange?(AudioDiscoverySnapshot(
             outputDevices: try readOutputDevices(),
-            activeProcesses: readRememberedProcesses(from: processObjectIDs)
+            activeProcesses: readRememberedProcesses(from: processObjectIDs),
+            serviceGeneration: serviceGeneration
         ))
     }
 
@@ -118,9 +140,14 @@ final class CoreAudioDiscoveryService: AudioDiscoveryProviding {
                 transport: AudioDeviceTransport(coreAudioValue: transportValue),
                 channelCount: channelCount,
                 nominalSampleRate: sampleRate,
-                isDefault: false
+                isDefault: false,
+                clockDriftPPM: readClockEstimate(deviceID: deviceID, uid: uid, rate: sampleRate),
+                reportedLatencyFrames: try? CoreAudioPropertyReader.value(objectID: deviceID, as: UInt32.self,
+                    selector: kAudioDevicePropertyLatency, scope: kAudioDevicePropertyScopeOutput)
             ))
         }
+        let connectedUIDs = Set(discoveredDevices.map { $0.device.id })
+        clockSamples = clockSamples.filter { connectedUIDs.contains($0.key) }
         let resolvedDefaultUID = discoveredDevices.first(where: { $0.objectID == defaultDevice })?.device.id
             ?? discoveredDevices.first(where: { $0.objectID == systemDefaultDevice })?.device.id
             ?? lastKnownDefaultOutputUID.flatMap { knownUID in
@@ -135,10 +162,24 @@ final class CoreAudioDiscoveryService: AudioDiscoveryProviding {
                 transport: entry.device.transport,
                 channelCount: entry.device.channelCount,
                 nominalSampleRate: entry.device.nominalSampleRate,
-                isDefault: entry.device.id == resolvedDefaultUID
+                isDefault: entry.device.id == resolvedDefaultUID,
+                clockDriftPPM: entry.device.clockDriftPPM,
+                reportedLatencyFrames: entry.device.reportedLatencyFrames
             )
         }
         .sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
+    }
+
+    private func readClockEstimate(deviceID: AudioObjectID, uid: String, rate: Double) -> Double? {
+        var timestamp = AudioTimeStamp()
+        guard AudioDeviceGetCurrentTime(deviceID, &timestamp) == noErr,
+              timestamp.mFlags.contains(.sampleTimeValid), timestamp.mFlags.contains(.hostTimeValid) else { return nil }
+        let previous = clockSamples[uid]
+        clockSamples[uid] = (timestamp.mSampleTime, timestamp.mHostTime, rate)
+        guard let previous, previous.rate == rate, timestamp.mHostTime > previous.host else { return nil }
+        let seconds = Double(timestamp.mHostTime - previous.host) * hostNanosecondsPerTick / 1_000_000_000
+        return AudioClockRateEstimate.partsPerMillion(sampleDelta: timestamp.mSampleTime - previous.sample,
+                                                     elapsedSeconds: seconds, nominalRate: rate)
     }
 
     private func readRememberedProcesses(from objectIDs: [AudioObjectID]) -> [AudioProcess] {

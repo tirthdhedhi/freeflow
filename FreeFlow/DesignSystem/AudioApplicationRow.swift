@@ -4,6 +4,7 @@ import SwiftUI
 struct AudioApplicationRow: View {
     let application: AudioProcess
     let isProducingAudio: Bool
+    let isIgnored: Bool
     let isCaptured: Bool
     let captureState: AudioCaptureState
     let gain: Double
@@ -61,6 +62,17 @@ struct AudioApplicationRow: View {
                 .accessibilityLabel(isMuted ? "Unmute \(application.name)" : "Mute \(application.name)")
             }
 
+            if case let .running(statistics) = captureState {
+                ProgressView(value: min(statistics.peak, 1), total: 1)
+                    .accessibilityLabel("Audio level for \(application.name)")
+                    .accessibilityValue("\(Int(min(statistics.peak, 1) * 100)) percent")
+                if statistics.renderOverloads > 0 {
+                    Text("Render overloads: \(statistics.renderOverloads)").font(.caption).foregroundStyle(.orange)
+                }
+                if statistics.clippedSamples > 0 {
+                    Text("Clipping detected").font(.caption).foregroundStyle(.orange)
+                }
+            }
             HStack(spacing: FreeFlowSpacing.row) {
                 Slider(value: Binding(get: { gain }, set: { newValue in setGain(newValue) }), in: 0...1)
                     .disabled(!isCaptured)
@@ -82,6 +94,7 @@ struct AudioApplicationRow: View {
                     ForEach(outputDevices) { device in
                         Text(device.name).tag(AudioRoutePreference.device(uid: device.id))
                     }
+                    if case .devices = routePreference { Text("Multiple outputs").tag(routePreference) }
                     if case let .device(uid) = routePreference,
                        !outputDevices.contains(where: { $0.id == uid }) {
                         Text("Unavailable device").tag(routePreference)
@@ -93,6 +106,22 @@ struct AudioApplicationRow: View {
                 .disabled(outputDevices.isEmpty)
             }
 
+            Menu("Multiple Outputs…") {
+                ForEach(outputDevices) { device in
+                    let selected = selectedOutputUIDs.contains(device.id)
+                    Button {
+                        var uids = selectedOutputUIDs
+                        if selected { uids.removeAll { $0 == device.id } }
+                        else { uids.append(device.id) }
+                        setRoutePreference(uids.isEmpty ? .systemDefault : .devices(uids: uids.sorted()))
+                    } label: {
+                        Label(device.name, systemImage: selected ? "checkmark.circle.fill" : "circle")
+                    }
+                }
+            }.accessibilityLabel("Select simultaneous outputs for \(application.name)")
+            if case .devices = routePreference {
+                Text("Multiple outputs · device latency may differ").font(.caption).foregroundStyle(.secondary)
+            }
             if isUsingFallback, let activeDeviceName {
                 Text("Using \(activeDeviceName) until the selected device reconnects")
                     .font(FreeFlowTypography.secondary)
@@ -100,6 +129,14 @@ struct AudioApplicationRow: View {
                     .fixedSize(horizontal: false, vertical: true)
                     .accessibilityLabel("Using fallback output \(activeDeviceName)")
             }
+        }
+    }
+
+    private var selectedOutputUIDs: [String] {
+        switch routePreference {
+        case .systemDefault: return []
+        case let .device(uid): return [uid]
+        case let .devices(uids): return uids
         }
     }
 
@@ -117,6 +154,7 @@ struct AudioApplicationRow: View {
     }
 
     private var activityDescription: String {
+        if isIgnored { return "Ignored — using normal macOS audio" }
         if !isProducingAudio { return "Paused — controls ready" }
         switch captureState {
         case .idle, .preparing:

@@ -8,6 +8,8 @@ struct AudioOutputDevice: Identifiable, Equatable, Sendable {
     let channelCount: Int
     let nominalSampleRate: Double
     let isDefault: Bool
+    var clockDriftPPM: Double? = nil
+    var reportedLatencyFrames: UInt32? = nil
 }
 
 enum AudioDeviceTransport: String, Equatable, Sendable {
@@ -51,6 +53,16 @@ struct AudioProcess: Identifiable, Equatable, Sendable {
 struct AudioDiscoverySnapshot: Equatable, Sendable {
     var outputDevices: [AudioOutputDevice]
     var activeProcesses: [AudioProcess]
+    var serviceGeneration: UInt64 = 0
 
     static let empty = AudioDiscoverySnapshot(outputDevices: [], activeProcesses: [])
+}
+
+struct AudioClockRateEstimate {
+    static func partsPerMillion(sampleDelta: Double, elapsedSeconds: Double, nominalRate: Double) -> Double? {
+        guard sampleDelta > 0, elapsedSeconds >= 0.5, elapsedSeconds <= 10, nominalRate > 0 else { return nil }
+        let ppm = ((sampleDelta / elapsedSeconds) / nominalRate - 1) * 1_000_000
+        guard ppm.isFinite, abs(ppm) < 50_000 else { return nil }
+        return ppm
+    }
 }

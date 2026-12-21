@@ -49,7 +49,22 @@ final class MenuBarController: NSObject, NSWindowDelegate {
 
     private func configureStatusItem() {
         guard let button = statusItem.button else { return }
-        button.image = NSImage(systemSymbolName: "waveform.circle.fill", accessibilityDescription: "FreeFlow")
+        let icon = NSImage(size: NSSize(width: 20, height: 18), flipped: false) { _ in
+            NSColor.black.setStroke()
+            for lane in 0..<3 {
+                let y = CGFloat(4 + lane * 5)
+                let path = NSBezierPath()
+                path.move(to: NSPoint(x: 2, y: y))
+                path.curve(to: NSPoint(x: 18, y: y), controlPoint1: NSPoint(x: 7, y: y + 4), controlPoint2: NSPoint(x: 13, y: y - 4))
+                path.lineWidth = 1.5
+                path.lineCapStyle = .round
+                path.stroke()
+            }
+            return true
+        }
+        icon.isTemplate = true
+        icon.accessibilityDescription = "FreeFlow"
+        button.image = icon
         button.imagePosition = .imageOnly
         button.target = self
         button.action = #selector(togglePanel)
@@ -72,7 +87,7 @@ final class MenuBarController: NSObject, NSWindowDelegate {
         panel.backgroundColor = .windowBackgroundColor
     }
 
-    @objc private func togglePanel() {
+    @objc func togglePanel() {
         panel.isVisible ? dismissPanel() : presentPanel()
     }
 

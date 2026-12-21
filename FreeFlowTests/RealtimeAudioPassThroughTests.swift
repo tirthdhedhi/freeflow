@@ -1,5 +1,6 @@
 import AudioToolbox
 import CoreAudio
+import Foundation
 import Testing
 @testable import FreeFlow
 
@@ -14,6 +15,50 @@ struct RealtimeAudioPassThroughTests {
             selector: kAudioHardwarePropertyDefaultOutputDevice
         )) ?? kAudioObjectUnknown
         #expect(coalesced == direct)
+    }
+
+
+    @Test func overloadDiagnosticsResetWithSessionCounters() {
+        let counters = RealtimeAudioCounters()
+        counters.recordOverload()
+        counters.recordOverload()
+        #expect(counters.overloads == 2)
+        counters.reset()
+        #expect(counters.overloads == 0)
+    }
+
+    @Test func multipleRoutesDeduplicateFallbackAndRestore() {
+        let a = outputDevice(id: "a", isDefault: true)
+        let b = outputDevice(id: "b", isDefault: false)
+        let preference = AudioRoutePreference.devices(uids: ["b", "a", "b"])
+        #expect(AudioRouteResolver.outputDevices(for: preference, in: [a, b]).map(\.id) == ["b", "a"])
+        #expect(AudioRouteResolver.outputDevices(for: .devices(uids: ["b"]), in: [a]).map(\.id) == ["a"])
+        #expect(AudioRouteResolver.outputDevices(for: .devices(uids: ["b"]), in: [a, b]).map(\.id) == ["b"])
+    }
+
+    @Test func automationRejectsAmbiguousOrUnknownCommands() {
+        #expect(AudioAutomationCommand(url: URL(string: "freeflow://volume?app=test.player&value=0.4")!)?.applicationIdentity == "bundle:test.player")
+        #expect(AudioAutomationCommand(url: URL(string: "freeflow://mute?app=a&app=b&value=true")!) == nil)
+        #expect(AudioAutomationCommand(url: URL(string: "https://volume?app=a&value=1")!) == nil)
+        #expect(AudioAutomationCommand(url: URL(string: "freeflow://unknown?value=1")!) == nil)
+    }
+
+    @Test func stereoFanOutRepeatsIntoIndependentOutputBuffers() {
+        let source = UnsafeMutablePointer<Float>.allocate(capacity: 4)
+        let destination = UnsafeMutablePointer<Float>.allocate(capacity: 8)
+        defer { source.deallocate(); destination.deallocate() }
+        source.initialize(from: [0.2, 0.4, 0.6, 0.8], count: 4)
+        destination.initialize(repeating: 0, count: 8)
+        var input = AudioBufferList(mNumberBuffers: 1, mBuffers: AudioBuffer(mNumberChannels: 2, mDataByteSize: 16, mData: source))
+        var output = AudioBufferList(mNumberBuffers: 1, mBuffers: AudioBuffer(mNumberChannels: 4, mDataByteSize: 32, mData: destination))
+        let counters = RealtimeAudioCounters()
+        withUnsafePointer(to: &input) { inputPointer in
+            withUnsafeMutablePointer(to: &output) {
+                RealtimeAudioPassThrough.copy(input: inputPointer, output: $0, bytesPerSample: 4, counters: counters, sourceChannelCount: 2)
+            }
+        }
+        #expect(Array(UnsafeBufferPointer(start: destination, count: 8)) == [0.2, 0.4, 0.2, 0.4, 0.6, 0.8, 0.6, 0.8])
+        #expect(counters.snapshot().frameCount == 2)
     }
 
     @Test func copiesAudioAndCountsCallbacksWithoutAllocation() {

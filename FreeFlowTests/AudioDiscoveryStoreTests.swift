@@ -3,6 +3,14 @@ import Testing
 
 @MainActor
 struct AudioDiscoveryStoreTests {
+    @Test func clockEstimateRejectsDiscontinuitiesAndReportsRateOffset() {
+        let ppm = AudioClockRateEstimate.partsPerMillion(sampleDelta: 48004.8, elapsedSeconds: 1, nominalRate: 48000)!
+        #expect(abs(ppm - 100) < 0.001)
+        #expect(AudioClockRateEstimate.partsPerMillion(sampleDelta: -1, elapsedSeconds: 1, nominalRate: 48000) == nil)
+        #expect(AudioClockRateEstimate.partsPerMillion(sampleDelta: 48000, elapsedSeconds: 0.01, nominalRate: 48000) == nil)
+        #expect(AudioClockRateEstimate.partsPerMillion(sampleDelta: .infinity, elapsedSeconds: 1, nominalRate: 48000) == nil)
+    }
+
     @Test func startsPublishesChangesAndStops() throws {
         let service = FakeDiscoveryService()
         let store = AudioDiscoveryStore(service: service)

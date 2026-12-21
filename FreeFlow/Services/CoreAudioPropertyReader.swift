@@ -82,3 +82,29 @@ enum CoreAudioDiscoveryError: Error, Equatable {
     case propertyRead(OSStatus)
     case listener(OSStatus)
 }
+
+extension CoreAudioPropertyReader {
+    static func outputVolume(uid: String, newValue: Float32? = nil) throws -> Float32? {
+        let devices: [AudioObjectID] = try array(objectID: AudioObjectID(kAudioObjectSystemObject), selector: kAudioHardwarePropertyDevices)
+        guard let device = devices.first(where: {
+            (try? string(objectID: $0, selector: kAudioDevicePropertyDeviceUID)) == uid
+        }) else { return nil }
+        var address = AudioObjectPropertyAddress(mSelector: kAudioDevicePropertyVolumeScalar,
+            mScope: kAudioDevicePropertyScopeOutput, mElement: kAudioObjectPropertyElementMain)
+        guard AudioObjectHasProperty(device, &address) else { return nil }
+        var settable = DarwinBoolean(false)
+        let status = AudioObjectIsPropertySettable(device, &address, &settable)
+        guard status == noErr, settable.boolValue else { return nil }
+        var value: Float32 = 0
+        var size = UInt32(MemoryLayout<Float32>.size)
+        let readStatus = AudioObjectGetPropertyData(device, &address, 0, nil, &size, &value)
+        guard readStatus == noErr else { throw CoreAudioDiscoveryError.propertyRead(readStatus) }
+        if let newValue {
+            guard newValue.isFinite else { return value }
+            value = min(max(newValue, 0), 1)
+            let writeStatus = AudioObjectSetPropertyData(device, &address, 0, nil, size, &value)
+            guard writeStatus == noErr else { throw CoreAudioDiscoveryError.propertyRead(writeStatus) }
+        }
+        return value
+    }
+}

@@ -120,4 +120,64 @@ struct ApplicationAudioPreferencesTests {
         capture.reconcile(snapshot: AudioDiscoverySnapshot(outputDevices: [], activeProcesses: [process(pid: 11, bundle: "other.player")]))
         #expect(capture.controls(for: 11).gain == 1)
     }
+    @Test func managementProfilesAndDevicePreferencesPersist() {
+        let (defaults, suite) = isolatedDefaults()
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let prefs = ApplicationAudioPreferences(defaults: defaults)
+        let app = process(pid: 11)
+        prefs.remember(app)
+        let key = ApplicationAudioPreferences.identity(for: app)!
+        prefs.setPinned(true, for: key)
+        prefs.setIgnored(true, for: key)
+        prefs.save(ApplicationAudioControls(gain: 0.25, routePreference: .devices(uids: ["a", "b"])), for: key)
+        prefs.saveProfile(named: "Work")
+        prefs.save(ApplicationAudioControls(gain: 0.75), for: key)
+        prefs.applyProfile(named: "Work")
+        prefs.setDeviceHidden(true, uid: "a")
+        prefs.setDeviceFavorite(true, uid: "b")
+        prefs.setSoftwareVolume(0.4, uid: "b")
+        let restored = ApplicationAudioPreferences(defaults: defaults)
+        #expect(restored.controls(for: key).gain == 0.25)
+        #expect(restored.controls(for: key).routePreference == .devices(uids: ["a", "b"]))
+        #expect(restored.entries[key]?.isPinned == true)
+        #expect(restored.entries[key]?.isIgnored == true)
+        #expect(restored.hiddenDevices.contains("a"))
+        #expect(restored.favoriteDevices.contains("b"))
+        #expect(restored.softwareVolumes["b"] == 0.4)
+        #expect(restored.forcedSoftwareUIDs.contains("b"))
+        restored.useSoftwareVolume(false, uid: "b")
+        #expect(ApplicationAudioPreferences(defaults: defaults).softwareVolumes["b"] == nil)
+        restored.deleteProfile(named: "Work")
+        #expect(ApplicationAudioPreferences(defaults: defaults).profiles.isEmpty)
+    }
+
+    @Test func versionOneMigratesWithoutLosingRouteIntent() {
+        let (defaults, suite) = isolatedDefaults()
+        defer { defaults.removePersistentDomain(forName: suite) }
+        defaults.set(Data(#"{"version":1,"applications":{"bundle:test.player":{"gain":0.3,"isMuted":true,"preferredDeviceUID":"airpods"}}}"#.utf8), forKey: ApplicationAudioPreferences.storageKey)
+        let prefs = ApplicationAudioPreferences(defaults: defaults)
+        #expect(prefs.controls(for: "bundle:test.player").routePreference == .device(uid: "airpods"))
+        #expect(prefs.controls(for: "bundle:test.player").isMuted)
+        prefs.remember(process(pid: 11))
+        #expect(ApplicationAudioPreferences(defaults: defaults).controls(for: "bundle:test.player").gain == 0.3)
+    }
+
+    @Test func ignoredAppNeverStartsTapAndCanBeReenabledWhilePaused() {
+        let (defaults, suite) = isolatedDefaults()
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let prefs = ApplicationAudioPreferences(defaults: defaults)
+        let app = process(pid: 11)
+        prefs.remember(app)
+        let key = ApplicationAudioPreferences.identity(for: app)!
+        prefs.setIgnored(true, for: key)
+        let capture = AudioCaptureStore(preferences: prefs)
+        capture.start(process: app, outputDevices: [])
+        #expect(capture.state(for: 11) == .idle)
+        capture.reconcile(snapshot: AudioDiscoverySnapshot(outputDevices: [], activeProcesses: [app]))
+        prefs.setIgnored(false, for: key)
+        #expect(!capture.isManaging(11))
+        capture.prepareForRecovery()
+        #expect(!capture.isManaging(11))
+    }
+
 }

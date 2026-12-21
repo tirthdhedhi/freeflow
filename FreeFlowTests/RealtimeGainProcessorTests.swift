@@ -3,6 +3,29 @@ import Testing
 @testable import FreeFlow
 
 struct RealtimeGainProcessorTests {
+
+    @Test func outputGainKeepsDeviceChannelsIndependentAndBounded() {
+        let samples = UnsafeMutablePointer<Float>.allocate(capacity: 4)
+        defer { samples.deallocate() }
+        samples.initialize(repeating: 1, count: 4)
+        var audio = AudioBufferList(mNumberBuffers: 1, mBuffers: AudioBuffer(mNumberChannels: 4, mDataByteSize: 16, mData: samples))
+        let processor = RealtimeOutputGain(initialGains: [1, 1, 0.25, 0.25])!
+        withUnsafeMutablePointer(to: &audio) { processor.process($0, frames: 999, bits: 32) }
+        #expect(Array(UnsafeBufferPointer(start: samples, count: 4)) == [1, 1, 0.25, 0.25])
+        #expect(RealtimeOutputGain(initialGains: Array(repeating: 1, count: 129)) == nil)
+    }
+
+    @Test func meterReportsPeakAndClipping() {
+        let samples = UnsafeMutablePointer<Float>.allocate(capacity: 2)
+        defer { samples.deallocate() }
+        samples.initialize(from: [0.5, 1.5], count: 2)
+        var audio = AudioBufferList(mNumberBuffers: 1, mBuffers: AudioBuffer(mNumberChannels: 1, mDataByteSize: 8, mData: samples))
+        let processor = RealtimeGainProcessor(sampleFormat: .float32)
+        withUnsafeMutablePointer(to: &audio) { processor.process($0, frameCount: 2) }
+        #expect(processor.peak == 1.5)
+        #expect(processor.clippedSamples == 1)
+    }
+
     @Test(arguments: [0.0, 0.25]) func restoredGainAppliesFromFirstSample(initial: Double) {
         let samples = UnsafeMutablePointer<Float>.allocate(capacity: 4)
         defer { samples.deallocate() }

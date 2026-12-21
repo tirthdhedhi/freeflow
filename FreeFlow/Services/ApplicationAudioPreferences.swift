@@ -8,16 +8,21 @@ final class ApplicationAudioPreferences: ObservableObject {
     static let storageKey = "applicationAudioPreferences"
 
     struct Entry: Codable, Equatable {
+        var name: String?
+        var applicationPath: String?
+        var isPinned: Bool?
+        var isIgnored: Bool?
         var gain: Double
         var isMuted: Bool
         /// nil means follow the current system default, not a remembered default device.
         var preferredDeviceUID: String?
+        var preferredDeviceUIDs: [String]? = nil
 
         var controls: ApplicationAudioControls {
             ApplicationAudioControls(
                 gain: gain.isFinite ? min(max(gain, 0), 1) : 1,
                 isMuted: isMuted,
-                routePreference: preferredDeviceUID.map { .device(uid: $0) } ?? .systemDefault
+                routePreference: preferredDeviceUIDs.flatMap { $0.isEmpty ? nil : .devices(uids: $0) } ?? preferredDeviceUID.map { .device(uid: $0) } ?? .systemDefault
             )
         }
     }
@@ -27,27 +32,51 @@ final class ApplicationAudioPreferences: ObservableObject {
     }
 
     private struct Document: Codable {
-        var version: Int = 1
+        var version: Int = 3
         var applications: [String: Entry]
+        var profiles: [String: [String: Entry]]? = nil
+        var hiddenDevices: [String]? = nil
+        var favoriteDevices: [String]? = nil
+        var softwareVolumes: [String: Double]? = nil
+        var forcedSoftwareUIDs: [String]? = nil
     }
 
     @Published private(set) var statusMessage: String?
+    let didChange = PassthroughSubject<Void, Never>()
     let didReset = PassthroughSubject<Void, Never>()
+    @Published private(set) var forcedSoftwareUIDs = Set<String>()
+    @Published private(set) var softwareVolumes: [String: Double] = [:]
+    @Published private(set) var profiles: [String: [String: Entry]] = [:]
+    @Published private(set) var hiddenDevices = Set<String>()
+    @Published private(set) var favoriteDevices = Set<String>()
     private let defaults: UserDefaults
-    private var entries: [String: Entry] = [:]
+    @Published private(set) var entries: [String: Entry] = [:]
     private var canWrite = true
 
     init(defaults: UserDefaults = .standard) {
         self.defaults = defaults
+        softwareVolumes = defaults.dictionary(forKey: "softwareOutputVolumes") as? [String: Double] ?? [:]
+        hiddenDevices = Set(defaults.stringArray(forKey: "hiddenOutputUIDs") ?? [])
+        favoriteDevices = Set(defaults.stringArray(forKey: "favoriteOutputUIDs") ?? [])
+        if let data = defaults.data(forKey: "audioProfiles"),
+           let decoded = try? JSONDecoder().decode([String: [String: Entry]].self, from: data) {
+            profiles = decoded
+        }
         guard let data = defaults.data(forKey: Self.storageKey) else { return }
         do {
             let header = try JSONDecoder().decode(VersionHeader.self, from: data)
-            guard header.version == 1 else {
+            guard [1, 2, 3].contains(header.version) else {
                 canWrite = false
                 statusMessage = "Saved settings use a newer format. Reset them to save settings with this version."
                 return
             }
-            entries = try JSONDecoder().decode(Document.self, from: data).applications
+            let document = try JSONDecoder().decode(Document.self, from: data)
+            entries = document.applications
+            profiles = document.profiles ?? profiles
+            hiddenDevices = Set(document.hiddenDevices ?? Array(hiddenDevices))
+            favoriteDevices = Set(document.favoriteDevices ?? Array(favoriteDevices))
+            softwareVolumes = document.softwareVolumes ?? softwareVolumes
+            forcedSoftwareUIDs = Set(document.forcedSoftwareUIDs ?? [])
         } catch {
             statusMessage = "Saved settings could not be read. Default controls are in use."
         }
@@ -76,22 +105,134 @@ final class ApplicationAudioPreferences: ObservableObject {
         guard canWrite, let identity else { return }
         let uid: String?
         switch controls.routePreference {
-        case .systemDefault: uid = nil
+        case .systemDefault, .devices: uid = nil
         case let .device(value): uid = value
         }
-        entries[identity] = Entry(gain: controls.gain, isMuted: controls.isMuted, preferredDeviceUID: uid)
+        var entry = entries[identity] ?? Entry(gain: 1, isMuted: false, preferredDeviceUID: nil)
+        entry.gain = controls.gain
+        entry.isMuted = controls.isMuted
+        entry.preferredDeviceUID = uid
+        if case let .devices(uids) = controls.routePreference { entry.preferredDeviceUIDs = uids }
+        else { entry.preferredDeviceUIDs = nil }
+        entries[identity] = entry
+        persist()
+    }
+
+    func remember(_ process: AudioProcess) {
+        guard canWrite, let key = Self.identity(for: process) else { return }
+        var entry = entries[key] ?? Entry(gain: 1, isMuted: false, preferredDeviceUID: nil)
+        guard entry.name != process.name || entry.applicationPath != process.applicationURL?.path else { return }
+        entry.name = process.name
+        entry.applicationPath = process.applicationURL?.path
+        entries[key] = entry
+        persist()
+    }
+
+    func setPinned(_ pinned: Bool, for key: String) {
+        guard canWrite, var entry = entries[key] else { return }
+        entry.isPinned = pinned
+        entries[key] = entry
+        persist()
+        didChange.send()
+    }
+
+    func setIgnored(_ ignored: Bool, for key: String) {
+        guard canWrite, var entry = entries[key] else { return }
+        entry.isIgnored = ignored
+        entries[key] = entry
+        persist()
+        didChange.send()
+    }
+
+    func edit(_ controls: ApplicationAudioControls, for key: String) {
+        save(controls, for: key)
+        didChange.send()
+    }
+
+    func remove(_ key: String) {
+        guard canWrite else { return }
+        entries.removeValue(forKey: key)
+        persist()
+        didChange.send()
+    }
+
+    private func persist() {
+        guard canWrite else { return }
         do {
-            let data = try JSONEncoder().encode(Document(applications: entries))
+            let data = try JSONEncoder().encode(Document(applications: entries, profiles: profiles, hiddenDevices: Array(hiddenDevices).sorted(), favoriteDevices: Array(favoriteDevices).sorted(), softwareVolumes: softwareVolumes, forcedSoftwareUIDs: Array(forcedSoftwareUIDs).sorted()))
             defaults.set(data, forKey: Self.storageKey)
+            for key in ["audioProfiles", "hiddenOutputUIDs", "favoriteOutputUIDs", "softwareOutputVolumes"] {
+                defaults.removeObject(forKey: key)
+            }
             statusMessage = nil
         } catch {
             statusMessage = "Changes could not be saved. Current controls remain active."
         }
     }
 
+    func saveProfile(named name: String) {
+        let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard canWrite, !trimmed.isEmpty else { return }
+        profiles[trimmed] = entries
+        persistProfiles()
+    }
+
+    func applyProfile(named name: String) {
+        guard canWrite, let profile = profiles[name] else { return }
+        entries = profile
+        persist()
+        didChange.send()
+    }
+
+    func deleteProfile(named name: String) {
+        guard canWrite else { return }
+        profiles.removeValue(forKey: name)
+        persistProfiles()
+    }
+
+    private func persistProfiles() {
+        persist()
+    }
+
+    func useSoftwareVolume(_ enabled: Bool, uid: String) {
+        guard canWrite else { return }
+        if enabled { forcedSoftwareUIDs.insert(uid) }
+        else { forcedSoftwareUIDs.remove(uid); softwareVolumes.removeValue(forKey: uid) }
+        persist()
+        didChange.send()
+    }
+
+    func setSoftwareVolume(_ gain: Double, uid: String) {
+        guard canWrite, gain.isFinite else { return }
+        forcedSoftwareUIDs.insert(uid)
+        softwareVolumes[uid] = min(max(gain, 0), 1)
+        persist()
+        didChange.send()
+    }
+
+    func setDeviceHidden(_ hidden: Bool, uid: String) {
+        guard canWrite else { return }
+        if hidden { hiddenDevices.insert(uid) } else { hiddenDevices.remove(uid) }
+        persist()
+    }
+
+    func setDeviceFavorite(_ favorite: Bool, uid: String) {
+        guard canWrite else { return }
+        if favorite { favoriteDevices.insert(uid) } else { favoriteDevices.remove(uid) }
+        persist()
+    }
+
     func reset() {
         defaults.removeObject(forKey: Self.storageKey)
         entries.removeAll()
+        profiles.removeAll()
+        hiddenDevices.removeAll()
+        favoriteDevices.removeAll()
+        softwareVolumes.removeAll()
+        forcedSoftwareUIDs.removeAll()
+        for key in ["audioProfiles", "hiddenOutputUIDs", "favoriteOutputUIDs", "softwareOutputVolumes"] {
+            defaults.removeObject(forKey: key)
+        }
         canWrite = true
         statusMessage = nil
         didReset.send()

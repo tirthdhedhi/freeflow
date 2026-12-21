@@ -2,6 +2,7 @@ import AppKit
 import SwiftUI
 
 struct MenuBarContentView: View {
+    @ObservedObject private var preferences = ApplicationAudioPreferences.shared
     private let applicationInfo = ApplicationInfo.from()
     @ObservedObject var discoveryStore: AudioDiscoveryStore
     @ObservedObject var captureStore: AudioCaptureStore
@@ -14,6 +15,13 @@ struct MenuBarContentView: View {
             ScrollView(.vertical) {
                 VStack(spacing: FreeFlowSpacing.section) {
                     activeApplicationsSection
+                    if preferences.entries.values.contains(where: { $0.isPinned == true }) {
+                        FreeFlowSection(title: "Pinned Apps", count: preferences.entries.values.filter { $0.isPinned == true }.count) {
+                            ForEach(preferences.entries.keys.sorted().filter { preferences.entries[$0]?.isPinned == true }, id: \.self) {
+                                SavedApplicationSettingsRow(identity: $0, outputDevices: discoveryStore.snapshot.outputDevices)
+                            }
+                        }
+                    }
                     outputDevicesSection
                 }
                 .padding(FreeFlowSpacing.outer)
@@ -109,7 +117,11 @@ struct MenuBarContentView: View {
             if discoveryStore.snapshot.outputDevices.isEmpty {
                 emptyState(icon: "speaker.slash", title: "No output devices found", detail: "Connect an audio output, then refresh.")
             } else {
-                ForEach(discoveryStore.snapshot.outputDevices) { AudioDeviceRow(device: $0) }
+                ForEach(discoveryStore.snapshot.outputDevices.filter { !preferences.hiddenDevices.contains($0.id) }.sorted {
+                    let first = preferences.favoriteDevices.contains($0.id)
+                    let second = preferences.favoriteDevices.contains($1.id)
+                    return first != second ? first : $0.name.localizedStandardCompare($1.name) == .orderedAscending
+                }) { AudioDeviceRow(device: $0) }
             }
         }
     }
@@ -120,10 +132,14 @@ struct MenuBarContentView: View {
                 emptyState(icon: "waveform.slash", title: "No active audio", detail: "Applications appear here while producing sound.")
             } else {
                 ForEach(discoveryStore.snapshot.activeProcesses) { application in
+                    if case .failed = captureStore.state(for: application.processID) {
+                        Button("Retry \(application.name) Controls") { captureStore.retry(process: application) }
+                    }
                     let controls = captureStore.controls(for: application.processID)
                     AudioApplicationRow(
                         application: application,
                         isProducingAudio: application.isProducingAudio,
+                        isIgnored: ApplicationAudioPreferences.identity(for: application).flatMap { preferences.entries[$0]?.isIgnored } == true,
                         isCaptured: captureStore.isManaging(application.processID),
                         captureState: captureStore.state(for: application.processID),
                         gain: controls.gain,
@@ -135,6 +151,16 @@ struct MenuBarContentView: View {
                         toggleMute: { captureStore.toggleMute(for: application.processID) },
                         setRoutePreference: { captureStore.setRoutePreference($0, for: application) }
                     )
+                    .contextMenu {
+                        if let key = ApplicationAudioPreferences.identity(for: application) {
+                            Button(preferences.entries[key]?.isPinned == true ? "Unpin App" : "Pin App") {
+                                preferences.setPinned(preferences.entries[key]?.isPinned != true, for: key)
+                            }
+                            Button(preferences.entries[key]?.isIgnored == true ? "Manage App" : "Ignore App") {
+                                preferences.setIgnored(preferences.entries[key]?.isIgnored != true, for: key)
+                            }
+                        }
+                    }
                 }
             }
         }

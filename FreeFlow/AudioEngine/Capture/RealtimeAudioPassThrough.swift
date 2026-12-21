@@ -3,10 +3,14 @@ import Darwin
 import Synchronization
 
 final class RealtimeAudioCounters: Sendable {
+    private let overloadCount = Atomic<UInt64>(0)
+    var overloads: UInt64 { overloadCount.load(ordering: .relaxed) }
+    func recordOverload() { overloadCount.wrappingAdd(1, ordering: .relaxed) }
     private let callbackCount = Atomic<UInt64>(0)
     private let frameCount = Atomic<UInt64>(0)
 
     func reset() {
+        overloadCount.store(0, ordering: .relaxed)
         callbackCount.store(0, ordering: .relaxed)
         frameCount.store(0, ordering: .relaxed)
     }
@@ -29,7 +33,9 @@ enum RealtimeAudioPassThrough {
         input: UnsafePointer<AudioBufferList>,
         output: UnsafeMutablePointer<AudioBufferList>,
         bytesPerSample: UInt32,
-        counters: RealtimeAudioCounters
+        counters: RealtimeAudioCounters,
+        sourceChannelCount: Int? = nil,
+        outputChannelMap: [Int]? = nil
     ) {
         let inputBuffers = UnsafeMutableAudioBufferListPointer(UnsafeMutablePointer(mutating: input))
         let outputBuffers = UnsafeMutableAudioBufferListPointer(output)
@@ -39,9 +45,11 @@ enum RealtimeAudioPassThrough {
         }
 
         let outputChannels = outputBuffers.reduce(0) { $0 + Int($1.mNumberChannels) }
+        let requiredChannels = sourceChannelCount ?? outputChannels
+        guard requiredChannels > 0 else { return }
         var inputOffset = inputBuffers.count
         var selectedChannels = 0
-        while inputOffset > 0, selectedChannels < outputChannels {
+        while inputOffset > 0, selectedChannels < requiredChannels {
             inputOffset -= 1
             selectedChannels += Int(inputBuffers[inputOffset].mNumberChannels)
         }
@@ -71,7 +79,7 @@ enum RealtimeAudioPassThrough {
                         buffers: inputBuffers,
                         offset: inputOffset,
                         frame: frame,
-                        channel: channel,
+                        channel: outputChannelMap.flatMap { channel < $0.count ? $0[channel] : nil } ?? (sourceChannelCount == nil ? channel : channel % requiredChannels),
                         bytesPerSample: Int(bytesPerSample)
                     ) {
                         let destinationOffset = (frame * destinationChannels + destinationChannel) * Int(bytesPerSample)
