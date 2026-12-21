@@ -8,11 +8,11 @@ struct FreeFlowSection<Content: View>: View {
     var body: some View {
         VStack(alignment: .leading, spacing: FreeFlowSpacing.row) {
             HStack(spacing: FreeFlowSpacing.compact) {
-                Text(title.uppercased())
+                Text(title)
                 Text("\(count)")
                     .foregroundStyle(FreeFlowColor.tertiaryText)
             }
-            .font(FreeFlowTypography.sectionHeading)
+            .font(.headline)
             .foregroundStyle(FreeFlowColor.secondaryText)
             .accessibilityElement(children: .combine)
 

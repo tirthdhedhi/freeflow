@@ -2,7 +2,20 @@
 
 All notable changes to FreeFlow are documented in this file. Versions follow the project phase roadmap and semantic versioning between milestones.
 
-## [Unreleased] — 0.6.0 development, build 9
+## [Unreleased] — 0.6.0 development, build 10
+
+### Interface specification implementation
+
+- Implement seven-section Settings navigation: General, Applications, Profiles, Shortcuts, Devices, Permissions & Updates, and About.
+- Add expandable application cards, live signal meters, ignored/error/fallback states, pinned-app configuration, and profile selection.
+- Add single-output routing popovers and staged multi-output selection with Apply/Cancel and latency/interruption notices.
+- Add detailed device volume cards, hidden-device restoration, and an inspector with read-only formats and secondary diagnostics.
+- Add reset, delete, and profile replacement confirmations plus automation help.
+- Use explicit permission/update states, invalidate the selected profile after edits, and reject duplicate shortcut bindings.
+- Preserve panel interaction with child popovers/sheets and include inactive pinned apps in panel sizing.
+- Split process discovery into smaller expressions to address the GitHub compiler type-check failure.
+- Add an isolated UI render harness; Debug/Release builds and 41 tests pass. Native background navigation is checked; text entry, confirmations, keyboard/VoiceOver, and audio-route acceptance remain manual.
+
 
 ### Added
 

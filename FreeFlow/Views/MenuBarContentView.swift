@@ -3,6 +3,8 @@ import SwiftUI
 
 struct MenuBarContentView: View {
     @ObservedObject private var preferences = ApplicationAudioPreferences.shared
+    @State private var showDevices = false
+    @State private var configureIdentity: String?
     private let applicationInfo = ApplicationInfo.from()
     @ObservedObject var discoveryStore: AudioDiscoveryStore
     @ObservedObject var captureStore: AudioCaptureStore
@@ -12,6 +14,7 @@ struct MenuBarContentView: View {
             header.padding(.horizontal, FreeFlowSpacing.outer).padding(.top, 14).padding(.bottom, 10)
             discoveryStatus.padding(.horizontal, FreeFlowSpacing.outer).padding(.bottom, 10)
             Divider()
+            profileSelector.padding(.horizontal, FreeFlowSpacing.outer).padding(.vertical, 10)
             ScrollView(.vertical) {
                 VStack(spacing: FreeFlowSpacing.section) {
                     activeApplicationsSection
@@ -19,17 +22,15 @@ struct MenuBarContentView: View {
                         FreeFlowSection(title: "Pinned", count: inactivePinnedIdentities.count) {
                             ForEach(inactivePinnedIdentities, id: \.self) { identity in
                                 if let entry = preferences.entries[identity] {
-                                    HStack(spacing: FreeFlowSpacing.row) {
-                                        FreeFlowIconContainer { Image(systemName: "pin.fill").foregroundStyle(.secondary) }
-                                        VStack(alignment: .leading, spacing: 2) {
-                                            Text(entry.name ?? identity).font(FreeFlowTypography.primaryRow).lineLimit(1)
-                                            Text("Saved controls · opens automatically")
-                                                .font(FreeFlowTypography.secondary).foregroundStyle(.secondary)
+                                    HStack(spacing: 10) {
+                                        FreeFlowAppIcon(path: entry.applicationPath, size: 30)
+                                        VStack(alignment: .leading, spacing: 3) {
+                                            Label(entry.name ?? identity, systemImage: "pin.fill").font(.headline)
+                                            Text("Ready when app opens").font(.caption).foregroundStyle(.secondary)
                                         }
                                         Spacer()
-                                        SettingsLink { Image(systemName: "slider.horizontal.3") }
-                                            .buttonStyle(.borderless).help("Manage saved app")
-                                    }
+                                        Button("Configure…") { configureIdentity = identity }
+                                    }.padding(12).freeFlowCard()
                                 }
                             }
                         }
@@ -42,9 +43,22 @@ struct MenuBarContentView: View {
             Divider()
             footer.padding(.horizontal, FreeFlowSpacing.outer).padding(.vertical, 10)
         }
+        .tint(.blue)
         .frame(width: FreeFlowPanelMetrics.width)
         .frame(maxHeight: .infinity)
         .background(FreeFlowColor.panelBackground)
+        .sheet(isPresented: $showDevices) {
+            VStack(alignment: .leading) {
+                HStack { Text("Output Devices").font(.title2.weight(.semibold)); Spacer(); Button("Done") { showDevices = false }.keyboardShortcut(.cancelAction) }.padding(20)
+                DeviceSettingsPane(devices: discoveryStore.snapshot.outputDevices)
+            }.frame(width: 580, height: 620)
+        }
+        .sheet(isPresented: Binding(get: { configureIdentity != nil }, set: { if !$0 { configureIdentity = nil } })) {
+            VStack {
+                if let identity = configureIdentity { SavedApplicationSettingsRow(identity: identity, outputDevices: discoveryStore.snapshot.outputDevices) }
+                HStack { Spacer(); Button("Done") { configureIdentity = nil }.keyboardShortcut(.defaultAction) }
+            }.padding(24).frame(width: 470)
+        }
         .task {
             captureStore.reconcile(snapshot: discoveryStore.snapshot)
         }
@@ -92,9 +106,9 @@ struct MenuBarContentView: View {
                 .lineLimit(2)
             Spacer()
             Button { discoveryStore.refresh() } label: {
-                Image(systemName: "arrow.clockwise").frame(width: 18, height: 18)
+                Label("Refresh", systemImage: "arrow.clockwise")
             }
-            .buttonStyle(.borderless)
+            .buttonStyle(.bordered).controlSize(.small)
             .help("Refresh audio discovery")
             .accessibilityLabel("Refresh audio discovery")
             .keyboardShortcut("r", modifiers: .command)
@@ -107,8 +121,7 @@ struct MenuBarContentView: View {
             ProgressView().controlSize(.small)
                 .accessibilityLabel("Discovering audio devices and applications")
         case .ready:
-            Image(systemName: "checkmark.circle.fill")
-                .foregroundStyle(FreeFlowColor.success).accessibilityHidden(true)
+            Circle().fill(hasCaptureIssues || discoveryStore.snapshot.outputDevices.isEmpty ? Color.orange : FreeFlowColor.success).frame(width: 8, height: 8).accessibilityHidden(true)
         case .failed:
             Image(systemName: "exclamationmark.triangle.fill")
                 .foregroundStyle(FreeFlowColor.error).accessibilityHidden(true)
@@ -118,16 +131,37 @@ struct MenuBarContentView: View {
     private var statusTitle: String {
         switch discoveryStore.state {
         case .loading: "Discovering audio…"
-        case .ready: "Audio discovery active"
+        case .ready:
+            if hasCaptureIssues { "Discovery: issues detected" }
+            else if discoveryStore.snapshot.outputDevices.isEmpty { "No output devices found" }
+            else if discoveryStore.snapshot.activeProcesses.isEmpty { "No active applications" }
+            else { "Discovery: \(discoveryStore.snapshot.activeProcesses.count) applications" }
         case let .failed(message): message
         }
+    }
+
+    private var hasCaptureIssues: Bool {
+        captureStore.states.values.contains { if case .failed = $0 { return true }; return false }
     }
 
     private var statusColor: Color {
         switch discoveryStore.state {
         case .loading: FreeFlowColor.secondaryText
-        case .ready: FreeFlowColor.success
+        case .ready: hasCaptureIssues || discoveryStore.snapshot.outputDevices.isEmpty ? .orange : FreeFlowColor.success
         case .failed: FreeFlowColor.error
+        }
+    }
+
+    private var profileSelector: some View {
+        HStack {
+            Text("Profile:").font(.callout)
+            Picker("Profile", selection: Binding(get: { preferences.activeProfileName ?? "" }, set: { name in
+                if !name.isEmpty { preferences.applyProfile(named: name) }
+            })) {
+                Text("Custom").tag("")
+                ForEach(preferences.profiles.keys.sorted(), id: \.self) { Text($0).tag($0) }
+            }.labelsHidden().frame(maxWidth: 200)
+            Spacer()
         }
     }
 
@@ -140,7 +174,11 @@ struct MenuBarContentView: View {
                     let first = preferences.favoriteDevices.contains($0.id)
                     let second = preferences.favoriteDevices.contains($1.id)
                     return first != second ? first : $0.name.localizedStandardCompare($1.name) == .orderedAscending
-                }) { AudioDeviceRow(device: $0) }
+                }) { device in
+                    AudioDeviceRow(device: device)
+                    Divider()
+                }
+                Button("Manage Output Devices…") { showDevices = true }.buttonStyle(.borderless).font(.caption)
             }
         }
     }
@@ -151,9 +189,6 @@ struct MenuBarContentView: View {
                 emptyState(icon: "waveform.slash", title: "No active audio", detail: "Applications appear here while producing sound.")
             } else {
                 ForEach(discoveryStore.snapshot.activeProcesses) { application in
-                    if case .failed = captureStore.state(for: application.processID) {
-                        Button("Retry \(application.name) Controls") { captureStore.retry(process: application) }
-                    }
                     let controls = captureStore.controls(for: application.processID)
                     AudioApplicationRow(
                         application: application,
@@ -168,18 +203,10 @@ struct MenuBarContentView: View {
                         activeOutputDeviceUID: controls.activeOutputDeviceUID,
                         setGain: { captureStore.setGain($0, for: application.processID) },
                         toggleMute: { captureStore.toggleMute(for: application.processID) },
-                        setRoutePreference: { captureStore.setRoutePreference($0, for: application) }
+                        setRoutePreference: { captureStore.setRoutePreference($0, for: application) },
+                        retry: { captureStore.retry(process: application) }
                     )
-                    .contextMenu {
-                        if let key = ApplicationAudioPreferences.identity(for: application) {
-                            Button(preferences.entries[key]?.isPinned == true ? "Unpin App" : "Pin App") {
-                                preferences.setPinned(preferences.entries[key]?.isPinned != true, for: key)
-                            }
-                            Button(preferences.entries[key]?.isIgnored == true ? "Manage App" : "Ignore App") {
-                                preferences.setIgnored(preferences.entries[key]?.isIgnored != true, for: key)
-                            }
-                        }
-                    }
+
                 }
             }
         }

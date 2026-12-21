@@ -51,6 +51,10 @@ final class GlobalAudioShortcuts: ObservableObject {
 
     func setKey(_ key: UInt32, action: Int) {
         guard codes.indices.contains(action) else { return }
+        if key != UInt32.max, let duplicate = codes.indices.first(where: { $0 != action && codes[$0] == key }) {
+            status = "This shortcut is already used by \(Self.actions[duplicate])."
+            return
+        }
         codes[action] = key
         UserDefaults.standard.set(codes, forKey: "globalShortcutCodes")
         configure()

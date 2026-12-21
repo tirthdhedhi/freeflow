@@ -121,3 +121,11 @@ Saved-settings release update: v0.5.1/build 8 finalizes this increment after use
 Use `scripts/benchmark-dsp.sh` for a synthetic stereo DSP baseline and `scripts/sample-performance.sh PID 600` for CPU/RSS metadata. Neither records audio. The DSP benchmark excludes capture, Core Audio conversion/buffering, scheduling latency, and acoustic output. Live underrun/drift/allocation budgets still need hardware instrumentation.
 
 Clock-rate estimates reject short/long intervals, sample discontinuities, invalid rates, and implausible offsets. Reported device latency and clock estimates exclude acoustic path and codec delays. Overload-notification counts are not exact underrun counts. No hardware synchronization bounds are claimed.
+
+## UI build 10 checks
+
+Automated coverage adds routing draft normalization/no mutation of original preference, unverified/verified/denied permission states, and profile invalidation on editing. All 41 tests passed via direct Apple xctest; signed Debug/Release builds passed.
+
+`./scripts/render-ui.sh` compiles an isolated executable without FreeFlowApp and renders actual SwiftUI views to `/tmp/freeflow-ui-renders`. Synthetic fixture states never start capture. Native preview navigation across all seven Settings pages passed. General/Devices/Permissions screenshots were inspected; light/dark and application-error layouts were rendered. Rendering is not proof of foreground interaction or hardware behavior.
+
+Manual checks still required: sidebar keyboard traversal/VoiceOver; profile text entry/save/apply/delete/replace; cancel and confirm each reset; single routing selection; multi-output Cancel leaves audio unchanged and Apply changes only the selected app; inspector hide/favorite/software override; Escape/outside-click with sheets/popovers; panel scrolling with many pinned/apps/devices; light/dark and multiple displays. Do not enable login items, change system permissions, or alter hardware volume merely to produce a screenshot.

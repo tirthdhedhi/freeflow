@@ -2,7 +2,7 @@
 
 This scope supersedes the earlier Phase 5 hold. Optional DSP/EQ/boost, microphone controls, media-key interception/HUD, DDC, Bluetooth connection management, and appearance customization remain excluded.
 
-## Implemented in the 0.6.0/build 9 development increment
+## Implemented in the 0.6.0/build 10 development increment
 
 - Pinned saved-app cards, including inactive apps, with advance volume/mute/output configuration.
 - Ignore/manage policy with capture teardown and ordinary macOS audio restoration.
@@ -31,7 +31,7 @@ This scope supersedes the earlier Phase 5 hold. Optional DSP/EQ/boost, microphon
 - Version-3 preferences consolidate profiles and device settings and load version-1/2 app settings plus legacy separate dictionaries. Migration needs upgrade/downgrade UI acceptance before distribution.
 - Recovery paths need fault injection and repeated hardware/sleep/wake tests; an unavailable service that fails to restart requires Refresh. No automatic permission prompt loop is used.
 - The synthetic benchmark covers DSP only. End-to-end latency, underruns, drift, allocations, CPU/RSS under live load, and soak/stress baselines remain pending.
-- UI tool could not inspect FreeFlow because no window was open; the user elected to test later.
+- Build 10 native preview navigation and selected screenshots were inspected. Foreground text entry, dialogs, keyboard/VoiceOver, live panel/sheet handling, and audio acceptance remain manual.
 - No valid signing identities were available. Developer ID signing, notarization, release installation, and update delivery cannot be finalized here. Update checking is manual; automatic binary replacement is not implemented.
 
 No milestone tag is created until essential audio acceptance passes. This is an implementation increment, not a claim that the entire approved backlog is finished.

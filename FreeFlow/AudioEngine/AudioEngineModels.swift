@@ -114,3 +114,21 @@ struct AudioAutomationCommand: Equatable {
         guard value != nil, host == "profile" || applicationIdentity != nil else { return nil }
     }
 }
+
+struct AudioRoutingDraft: Equatable {
+    var selectedUIDs: Set<String>
+
+    init(preference: AudioRoutePreference) {
+        switch preference {
+        case .systemDefault: selectedUIDs = []
+        case let .device(uid): selectedUIDs = [uid]
+        case let .devices(uids): selectedUIDs = Set(uids)
+        }
+    }
+
+    var preference: AudioRoutePreference? {
+        let uids = selectedUIDs.sorted()
+        guard let first = uids.first else { return nil }
+        return uids.count == 1 ? .device(uid: first) : .devices(uids: uids)
+    }
+}

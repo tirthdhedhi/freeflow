@@ -73,3 +73,28 @@ struct FreeFlowIconContainer<Content: View>: View {
             .background(FreeFlowColor.iconBackground, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
     }
 }
+
+extension View {
+    func freeFlowCard() -> some View {
+        background(FreeFlowColor.cardBackground.opacity(0.8), in: RoundedRectangle(cornerRadius: 12))
+            .overlay { RoundedRectangle(cornerRadius: 12).stroke(FreeFlowColor.separator.opacity(0.55), lineWidth: 0.5) }
+    }
+}
+
+struct FreeFlowAppIcon: View {
+    let path: String?
+    var size: CGFloat = 32
+    var body: some View {
+        Group {
+            if let path { Image(nsImage: NSWorkspace.shared.icon(forFile: path)).resizable().scaledToFit() }
+            else { Image(systemName: "app.fill").resizable().scaledToFit().padding(5).foregroundStyle(.secondary) }
+        }.frame(width: size, height: size).accessibilityHidden(true)
+    }
+}
+
+enum FreeFlowSystemSettings {
+    static func openAudioPermission() {
+        guard let url = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_ScreenCapture") else { return }
+        NSWorkspace.shared.open(url)
+    }
+}

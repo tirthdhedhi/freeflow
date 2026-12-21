@@ -58,8 +58,10 @@ Volume, mute, and output choices are saved locally and restored when each app is
 
 The v0.5.0 tag identifies finalized Phase 4 (build 6). Saved settings are finalized in v0.5.1/build 8 following user-confirmed saving/restoration; Phase 5 remains on hold.
 
-## Current development build — 0.6.0/build 9
+## Current development build — 0.6.0/build 10
 
 The non-optional backlog is approved. New controls include pinned/ignored apps, saved-app editing, profiles, launch at login, configurable shortcuts, device inspection/organization/volume, multi-output routing, meters, automation URLs, and manual update checks. This build is not a finalized v0.6.0 release.
 
 See [backlog and limitations](docs/BACKLOG.md), [automation](docs/AUTOMATION.md), [privacy](docs/PRIVACY.md), and [distribution](docs/DISTRIBUTION.md). New hardware/UI acceptance and distribution credentials remain outstanding.
+
+The supplied UI specification is implemented with seven Settings sections, expandable app controls, routing popovers, staged multi-output selection, device inspection, and confirmations. Run `scripts/render-ui.sh` for isolated SwiftUI layout fixtures in `/tmp/freeflow-ui-renders`; it never starts capture. Launch the current test build from `/tmp/freeflow-ui/Build/Products/Debug/FreeFlow.app`. Native foreground interaction, accessibility, and hardware acceptance remain pending.

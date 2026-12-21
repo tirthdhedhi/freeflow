@@ -14,6 +14,31 @@ struct ApplicationAudioPreferencesTests {
         return (UserDefaults(suiteName: name)!, name)
     }
 
+    @Test func permissionStateDoesNotTreatUnverifiedAsVerified() {
+        let status = CaptureStatus()
+        status.update([:])
+        #expect(status.state == .unverified)
+        status.update([1: .running(AudioCaptureStatistics(callbackCount: 0, frameCount: 0, sampleRate: 48000, channelCount: 2))])
+        #expect(status.state == .unverified)
+        status.update([1: .running(AudioCaptureStatistics(callbackCount: 10, frameCount: 2560, sampleRate: 48000, channelCount: 2))])
+        #expect(status.state == .verified)
+        status.update([1: .failed(.permissionDenied)])
+        #expect(status.state == .denied)
+    }
+
+    @Test func profileSelectionReturnsToCustomAfterEditing() {
+        let (defaults, suite) = isolatedDefaults()
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let prefs = ApplicationAudioPreferences(defaults: defaults)
+        prefs.save(ApplicationAudioControls(gain: 0.4), for: "bundle:player")
+        prefs.saveProfile(named: "Work")
+        #expect(prefs.activeProfileName == "Work")
+        prefs.save(ApplicationAudioControls(gain: 0.5), for: "bundle:player")
+        #expect(prefs.activeProfileName == nil)
+        prefs.applyProfile(named: "Work")
+        #expect(prefs.activeProfileName == "Work")
+    }
+
     @Test func restoresControlsAcrossStoreAndProcessRelaunch() {
         let (defaults, suite) = isolatedDefaults()
         defer { defaults.removePersistentDomain(forName: suite) }

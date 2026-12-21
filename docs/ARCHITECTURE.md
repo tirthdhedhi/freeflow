@@ -82,3 +82,7 @@ Multiple destinations use a stacked private aggregate with the first available s
 App gain/metering is followed by per-output gain. Output gain storage is capped at 128 channels and allocated before I/O; atomic targets belong to the control plane, smoothed current values to the render callback. Callback captures own the processors until I/O teardown. HAL volume writes and all preference I/O occur outside the callback.
 
 See BACKLOG.md for unresolved acceptance and architectural limits; no completed multi-device acceptance is claimed.
+
+## UI build 10
+
+Settings uses seven semantic sidebar destinations and native controls. Shared AudioRouteControl opens single-output or staged multi-output popovers; AudioRoutingDraft normalizes user selection without mutating route intent until Apply. Permission and update rendering use typed observable states. User control/policy changes invalidate the active profile label. DeviceVolumeControl owns inspector/row hardware values on the main actor. The reusable panel recognizes child windows and attached sheets during dismissal and sizes for inactive pinned applications. Audio processing is unchanged by this interface increment.

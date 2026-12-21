@@ -108,6 +108,7 @@ final class MenuBarController: NSObject, NSWindowDelegate {
     private func observeDiscoveryContent() {
         discoveryStore.$snapshot
             .combineLatest(discoveryStore.$state)
+            .combineLatest(ApplicationAudioPreferences.shared.$entries)
             .sink { [weak self] _, _ in
                 guard let self, panel.isVisible,
                       let screen = statusItem.button?.window?.screen ?? panel.screen ?? NSScreen.main
@@ -127,11 +128,25 @@ final class MenuBarController: NSObject, NSWindowDelegate {
     private func resizePanel(for screen: NSScreen) {
         let height = PanelSizing.constrainedHeight(
             deviceCount: discoveryStore.snapshot.outputDevices.count,
-            applicationCount: discoveryStore.snapshot.activeProcesses.count,
+            applicationCount: discoveryStore.snapshot.activeProcesses.count + inactivePinnedCount,
             availableScreenHeight: screen.visibleFrame.height,
             screenMargin: FreeFlowPanelMetrics.screenMargin
         )
         panel.setContentSize(NSSize(width: FreeFlowPanelMetrics.width, height: height))
+    }
+
+    private var inactivePinnedCount: Int {
+        let active = Set(discoveryStore.snapshot.activeProcesses.compactMap(ApplicationAudioPreferences.identity(for:)))
+        return ApplicationAudioPreferences.shared.entries.filter { $0.value.isPinned == true && !active.contains($0.key) }.count
+    }
+
+    private func ownsWindow(_ window: NSWindow?) -> Bool {
+        var current = window
+        while let candidate = current {
+            if candidate === panel { return true }
+            current = candidate.parent
+        }
+        return false
     }
 
     private func dismissPanel() {
@@ -145,18 +160,20 @@ final class MenuBarController: NSObject, NSWindowDelegate {
             matching: [.leftMouseDown, .rightMouseDown, .otherMouseDown]
         ) { [weak self] _ in
             Task { @MainActor [weak self] in
-                self?.dismissPanel()
+                guard let self, self.panel.attachedSheet == nil else { return }
+                self.dismissPanel()
             }
         }
         localEventMonitor = NSEvent.addLocalMonitorForEvents(
             matching: [.keyDown, .leftMouseDown, .rightMouseDown, .otherMouseDown]
         ) { [weak self] event in
             guard let self else { return event }
-            if event.type == .keyDown, event.keyCode == 53 {
+            if panel.attachedSheet != nil { return event }
+            if event.type == .keyDown, event.keyCode == 53, event.window === panel, panel.childWindows?.isEmpty != false {
                 dismissPanel()
                 return nil
             }
-            if event.window !== panel, event.window !== statusItem.button?.window {
+            if event.type != .keyDown, !ownsWindow(event.window), event.window !== statusItem.button?.window {
                 dismissPanel()
             }
             return event

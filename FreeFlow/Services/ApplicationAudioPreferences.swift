@@ -41,6 +41,7 @@ final class ApplicationAudioPreferences: ObservableObject {
         var forcedSoftwareUIDs: [String]? = nil
     }
 
+    @Published private(set) var activeProfileName: String?
     @Published private(set) var statusMessage: String?
     let didChange = PassthroughSubject<Void, Never>()
     let didReset = PassthroughSubject<Void, Never>()
@@ -103,6 +104,7 @@ final class ApplicationAudioPreferences: ObservableObject {
 
     func save(_ controls: ApplicationAudioControls, for identity: String?) {
         guard canWrite, let identity else { return }
+        activeProfileName = nil
         let uid: String?
         switch controls.routePreference {
         case .systemDefault, .devices: uid = nil
@@ -130,6 +132,7 @@ final class ApplicationAudioPreferences: ObservableObject {
 
     func setPinned(_ pinned: Bool, for key: String) {
         guard canWrite, var entry = entries[key] else { return }
+        activeProfileName = nil
         entry.isPinned = pinned
         entries[key] = entry
         persist()
@@ -138,6 +141,7 @@ final class ApplicationAudioPreferences: ObservableObject {
 
     func setIgnored(_ ignored: Bool, for key: String) {
         guard canWrite, var entry = entries[key] else { return }
+        activeProfileName = nil
         entry.isIgnored = ignored
         entries[key] = entry
         persist()
@@ -151,6 +155,7 @@ final class ApplicationAudioPreferences: ObservableObject {
 
     func remove(_ key: String) {
         guard canWrite else { return }
+        activeProfileName = nil
         entries.removeValue(forKey: key)
         persist()
         didChange.send()
@@ -174,12 +179,14 @@ final class ApplicationAudioPreferences: ObservableObject {
         let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
         guard canWrite, !trimmed.isEmpty else { return }
         profiles[trimmed] = entries
+        activeProfileName = trimmed
         persistProfiles()
     }
 
     func applyProfile(named name: String) {
         guard canWrite, let profile = profiles[name] else { return }
         entries = profile
+        activeProfileName = name
         persist()
         didChange.send()
     }
@@ -187,6 +194,7 @@ final class ApplicationAudioPreferences: ObservableObject {
     func deleteProfile(named name: String) {
         guard canWrite else { return }
         profiles.removeValue(forKey: name)
+        if activeProfileName == name { activeProfileName = nil }
         persistProfiles()
     }
 
@@ -224,6 +232,7 @@ final class ApplicationAudioPreferences: ObservableObject {
 
     func reset() {
         defaults.removeObject(forKey: Self.storageKey)
+        activeProfileName = nil
         entries.removeAll()
         profiles.removeAll()
         hiddenDevices.removeAll()

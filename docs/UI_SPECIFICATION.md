@@ -30,3 +30,13 @@ Includes General, Applications, Profiles, Shortcuts, Devices, Permissions & Upda
 - Permission UI uses observed states such as **Not yet verified** instead of claiming access without evidence.
 - Favorites organize devices only; they never imply or change the macOS default output.
 - Global reset clearly distinguishes cleared audio preferences from retained login and shortcut choices.
+
+## Build 10 implementation
+
+The detailed seven-page sidebar family is authoritative where it differs from the earlier three-tab board. Screens bind to real preferences, capture/discovery states, hardware volume, and update/login services; names and values shown in the boards are examples, not production constants. No fake Play action is added for paused apps.
+
+Application cards expand/collapse and provide pin/ignore/reset/retry, signal meters, saved controls while paused, routing, and contextual failures. Pinned inactive apps open an editable sheet. Routing popovers explain System Default; multi-output drafts commit only on Apply. Device cards expose favorites, volume, and a modal inspector, with hidden-device restoration in the Devices page. Native alerts confirm resets, deletion, and profile replacement. Shortcut keys retain the implemented Control-Option modifier contract; the boards do not introduce unrestricted key recording.
+
+Validation: actual SwiftUI fixture renders covered dark/light Settings, playing/paused/ignored/permission/unsupported/stalled cards, routing drafts, and device layouts. An isolated native background preview navigated all seven pages; General, Devices, and Permissions & Updates screenshots were inspected. The background tool could not establish text-editing focus reliably, so profile text entry and confirmation interactions remain manually unverified. No system settings, permissions, login registration, hardware volume, or production saved settings were changed during preview checks.
+
+Live panel interactions (outside click/Escape around child popovers and sheets), foreground keyboard/VoiceOver, and real audio route selection still require acceptance. No v0.6.0 completion tag is claimed.

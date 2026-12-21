@@ -18,6 +18,18 @@ struct RealtimeAudioPassThroughTests {
     }
 
 
+    @Test func routingDraftStagesAndNormalizesSelection() {
+        let original = AudioRoutePreference.device(uid: "airpods")
+        var draft = AudioRoutingDraft(preference: original)
+        draft.selectedUIDs.insert("speakers")
+        #expect(original == .device(uid: "airpods"))
+        #expect(draft.preference == .devices(uids: ["airpods", "speakers"]))
+        draft.selectedUIDs.remove("airpods")
+        #expect(draft.preference == .device(uid: "speakers"))
+        draft.selectedUIDs.removeAll()
+        #expect(draft.preference == nil)
+    }
+
     @Test func overloadDiagnosticsResetWithSessionCounters() {
         let counters = RealtimeAudioCounters()
         counters.recordOverload()
