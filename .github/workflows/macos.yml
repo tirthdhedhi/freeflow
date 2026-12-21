@@ -1,0 +1,15 @@
+name: macOS build and tests
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build test bundle
+        run: xcodebuild -project FreeFlow.xcodeproj -scheme FreeFlow -configuration Debug -derivedDataPath "$RUNNER_TEMP/freeflow" build-for-testing CODE_SIGNING_ALLOWED=NO
+      - name: Run Apple test runner
+        run: xcrun xctest "$RUNNER_TEMP/freeflow/Build/Products/Debug/FreeFlowTests.xctest"
+      - name: Release build
+        run: xcodebuild -project FreeFlow.xcodeproj -scheme FreeFlow -configuration Release -derivedDataPath "$RUNNER_TEMP/freeflow" build CODE_SIGNING_ALLOWED=NO
