@@ -85,3 +85,5 @@ Saved volume/mute/routes and reset are implemented early by explicit user reques
 - **Testing:** Full automated/manual matrix, sleep/wake cycles, fault injection, long-duration audio quality and resource measurement.
 - **Risks:** Hardware-specific defects, signing/notarization issues, regressions under load.
 
+
+Saved-settings release update: v0.5.1/build 8 finalizes this increment after user-confirmed saving/restoration. Phase 7 as a whole is incomplete and Phase 5 remains on hold. Reset-dialog, broader hardware/format, accessibility, and soak checks remain separate pending validation.

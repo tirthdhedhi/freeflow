@@ -1,6 +1,6 @@
 # Progress
 
-- **Current scope:** Phase 4 finalized at v0.5.0/build 6; saved app settings development increment at 0.5.0/build 7. Phase 5 remains on hold.
+- **Current scope:** Phase 4 finalized at v0.5.0/build 6; saved app settings finalized at 0.5.1/build 8. Phase 5 remains on hold.
 - **Completed:** Phase 0 foundation; Phase 1 discovery; Phase 1.1 design system; Phase 2 capture; Phase 3 independent gain/mute; concurrent process sessions; automatic discovery reconciliation; paused-application retention; stable system-default or UID route intent; automatic default-change migration; missing-device fallback and preferred-device restoration; outermost application identity resolution for nested audio helpers.
 - **Pending:** Manual light/dark, keyboard/focus, Reduce Motion, multiple-resolution and multi-display review; device arrival/removal and route-recovery matrix across built-in, Bluetooth, USB, and HDMI hardware.
 - **Build status:** Passed (`xcodebuild ... build`). ARM64 bundle and ad-hoc signing completed.
@@ -78,3 +78,7 @@ Release validation: unsigned Debug build-for-testing succeeded; direct Apple xct
 Implemented local version-1 preferences, stable app identity, volume/mute/route restoration, shared helper intent, pre-render initial gain, and reset. Development metadata is 0.5.0/build 7; no new tag or Phase 7 completion is claimed. Manual audible relaunch and Settings confirmation checks remain pending.
 
 Saved-settings validation: signed Debug build and build-for-testing succeeded; direct xctest passed 28/28 tests (4 XCTest, 24 Swift Testing, including parameterized initial-gain coverage). Bundle metadata verified as 0.5.0/build 7; ad-hoc signature verification passed. Only unused App Intents metadata-extraction warnings were emitted. Manual Settings UI and audible relaunch checks remain pending.
+
+Saved-settings release update: v0.5.1/build 8 finalizes this increment after user-confirmed saving/restoration. Phase 7 as a whole is incomplete and Phase 5 remains on hold. Reset-dialog, broader hardware/format, accessibility, and soak checks remain separate pending validation.
+
+Final release validation: Debug build and build-for-testing passed; direct Apple xctest passed 28/28 tests (4 XCTest, 24 Swift Testing).

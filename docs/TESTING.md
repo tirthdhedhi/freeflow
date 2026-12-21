@@ -101,3 +101,5 @@ Manual acceptance pending:
 6. In Settings cancel reset and verify no change, then confirm reset; verify full volume, unmuted, System Default, and defaults after another relaunch.
 
 The persistence feature is not tagged as a completed milestone before this manual acceptance.
+
+Saved-settings release update: v0.5.1/build 8 finalizes this increment after user-confirmed saving/restoration. Phase 7 as a whole is incomplete and Phase 5 remains on hold. Reset-dialog, broader hardware/format, accessibility, and soak checks remain separate pending validation.

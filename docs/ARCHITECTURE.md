@@ -68,3 +68,5 @@ Callbacks must not allocate, block, log, access persistence, perform actor calls
 
 
 Core Audio scalar/structure reads require an explicit value type at every call site. This prevents optional inference through `try?` and nil coalescing from using the wrong memory representation. System Default requires a discovered default marker; it does not guess speakers.
+
+Saved-settings release update: v0.5.1/build 8 finalizes this increment after user-confirmed saving/restoration. Phase 7 as a whole is incomplete and Phase 5 remains on hold. Reset-dialog, broader hardware/format, accessibility, and soak checks remain separate pending validation.

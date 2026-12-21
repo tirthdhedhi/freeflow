@@ -4,6 +4,8 @@ All notable changes to FreeFlow are documented in this file. Versions follow the
 
 ## [Unreleased]
 
+## [0.5.1] — Saved settings
+
 ### Added
 
 - Local versioned settings for per-app volume, mute, and route intent, restored using owning application identity across process and FreeFlow relaunches.
@@ -14,9 +16,9 @@ All notable changes to FreeFlow are documented in this file. Versions follow the
 
 ### Validation status
 
-- Development metadata: 0.5.0, build 7; no new milestone tag.
+- Release metadata: 0.5.1, build 8.
 - Debug build, build-for-testing, ad-hoc signature verification, and all 28 automated tests passed.
-- Audible relaunch/reset acceptance remains pending. Phase 5 has not started.
+- User confirmed saving and restoring work correctly. Separate manual reset-dialog and broader hardware checks remain pending. Phase 5 has not started.
 
 
 ## [0.5.0] — Phase 4
