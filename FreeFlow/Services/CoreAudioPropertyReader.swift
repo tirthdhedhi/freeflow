@@ -4,6 +4,7 @@ import Foundation
 enum CoreAudioPropertyReader {
     static func value<T>(
         objectID: AudioObjectID,
+        as type: T.Type,
         selector: AudioObjectPropertySelector,
         scope: AudioObjectPropertyScope = kAudioObjectPropertyScopeGlobal
     ) throws -> T {

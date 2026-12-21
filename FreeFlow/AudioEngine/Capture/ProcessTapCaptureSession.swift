@@ -37,7 +37,7 @@ final class ProcessTapCaptureSession {
         tapID = createdTap
 
         do {
-            format = try CoreAudioPropertyReader.value(objectID: tapID, selector: kAudioTapPropertyFormat)
+            format = try CoreAudioPropertyReader.value(objectID: tapID, as: AudioStreamBasicDescription.self, selector: kAudioTapPropertyFormat)
             guard let gainProcessor = RealtimeGainProcessor(format: format) else {
                 throw AudioCaptureFailure.unsupportedFormat
             }

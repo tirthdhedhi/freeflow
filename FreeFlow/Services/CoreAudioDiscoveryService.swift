@@ -90,11 +90,11 @@ final class CoreAudioDiscoveryService: AudioDiscoveryProviding {
         )
         let defaultDevice: AudioObjectID = (try? CoreAudioPropertyReader.value(
             objectID: systemObject,
-            selector: kAudioHardwarePropertyDefaultOutputDevice
+            as: AudioObjectID.self, selector: kAudioHardwarePropertyDefaultOutputDevice
         )) ?? kAudioObjectUnknown
         let systemDefaultDevice: AudioObjectID = (try? CoreAudioPropertyReader.value(
             objectID: systemObject,
-            selector: kAudioHardwarePropertyDefaultSystemOutputDevice
+            as: AudioObjectID.self, selector: kAudioHardwarePropertyDefaultSystemOutputDevice
         )) ?? kAudioObjectUnknown
 
         let discoveredDevices: [(objectID: AudioObjectID, device: AudioOutputDevice)] = deviceIDs.compactMap { deviceID in
@@ -106,11 +106,11 @@ final class CoreAudioDiscoveryService: AudioDiscoveryProviding {
             else { return nil }
             let transportValue: UInt32 = (try? CoreAudioPropertyReader.value(
                 objectID: deviceID,
-                selector: kAudioDevicePropertyTransportType
+                as: UInt32.self, selector: kAudioDevicePropertyTransportType
             )) ?? 0
             let sampleRate: Float64 = (try? CoreAudioPropertyReader.value(
                 objectID: deviceID,
-                selector: kAudioDevicePropertyNominalSampleRate
+                as: Float64.self, selector: kAudioDevicePropertyNominalSampleRate
             )) ?? 0
             return (deviceID, AudioOutputDevice(
                 id: uid,
@@ -146,12 +146,12 @@ final class CoreAudioDiscoveryService: AudioDiscoveryProviding {
         let processes: [AudioProcess] = objectIDs.compactMap { objectID -> AudioProcess? in
             let isRunningOutput: UInt32 = (try? CoreAudioPropertyReader.value(
                 objectID: objectID,
-                selector: kAudioProcessPropertyIsRunningOutput
+                as: UInt32.self, selector: kAudioProcessPropertyIsRunningOutput
             )) ?? 0
             guard isRunningOutput != 0 || rememberedProcessIDs.contains(objectID),
                   let pid: pid_t = try? CoreAudioPropertyReader.value(
                     objectID: objectID,
-                    selector: kAudioProcessPropertyPID
+                    as: pid_t.self, selector: kAudioProcessPropertyPID
                   )
             else { return nil }
             guard pid != ProcessInfo.processInfo.processIdentifier else { return nil }

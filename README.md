@@ -49,3 +49,5 @@ open DerivedData/Build/Products/Debug/FreeFlow.app
 
 FreeFlow will process audio locally and will never record, retain, or transmit captured audio. The app includes the system-audio capture purpose string needed by future work but does not request capture access in Phase 0. It does not request microphone access.
 
+
+Phase 4 validation: System Default property reads now use explicit Core Audio value types. Hardware switching acceptance is pending; the app remains v0.4.0 (build 5), and v0.5.0 is not finalized.

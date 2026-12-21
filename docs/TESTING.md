@@ -77,3 +77,9 @@ Future baselines will measure end-to-end and per-stage latency, callback executi
 
 For every managed topology, test device unplug/replug, Bluetooth loss, process termination/relaunch, default-device change, permission denial/revocation, engine start failure, rapid route changes, sleep/wake, user logout, and application crash/forced termination. Acceptance requires bounded recovery, accurate UI state, cleanup of taps/aggregate devices, and restoration of normal system audio. Multi-device tests run long enough to reveal clock drift and remove one destination without disrupting others.
 
+
+## System Default regression validation
+
+The live property regression compares an explicitly typed direct read with the coalesced read used by discovery. Before the fix the standalone probe returned 0 versus AirPods ID 109; after the fix both returned 109. The resolver test requires an unresolved System Default to return no destination instead of guessing speakers.
+
+Pending hardware acceptance for this build: select speakers then AirPods in Control Center while Dia follows System Default and Spotify is pinned; confirm only Dia migrates. Repeat with both default-following, then verify pinned AirPods fallback/restoration, automatic discovery, paused controls, independent gain/mute, and quit cleanup. Do not infer audible success from property reads or callback counters.

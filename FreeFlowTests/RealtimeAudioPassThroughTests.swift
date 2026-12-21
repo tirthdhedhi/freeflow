@@ -1,8 +1,21 @@
 import AudioToolbox
+import CoreAudio
 import Testing
 @testable import FreeFlow
 
 struct RealtimeAudioPassThroughTests {
+    @Test func coalescedDefaultReadMatchesDirectCoreAudioRead() throws {
+        let direct: AudioObjectID = try CoreAudioPropertyReader.value(
+            objectID: AudioObjectID(kAudioObjectSystemObject), as: AudioObjectID.self,
+            selector: kAudioHardwarePropertyDefaultOutputDevice
+        )
+        let coalesced: AudioObjectID = (try? CoreAudioPropertyReader.value(
+            objectID: AudioObjectID(kAudioObjectSystemObject), as: AudioObjectID.self,
+            selector: kAudioHardwarePropertyDefaultOutputDevice
+        )) ?? kAudioObjectUnknown
+        #expect(coalesced == direct)
+    }
+
     @Test func copiesAudioAndCountsCallbacksWithoutAllocation() {
         let source = UnsafeMutablePointer<Float>.allocate(capacity: 4)
         let destination = UnsafeMutablePointer<Float>.allocate(capacity: 4)
@@ -120,14 +133,14 @@ struct RealtimeAudioPassThroughTests {
         #expect(AudioRouteResolver.outputDevice(for: .systemDefault, in: devices)?.id == "speakers")
     }
 
-    @Test func missingDefaultPrefersBuiltInOutputOverVirtualDevices() {
+    @Test func missingDefaultDoesNotGuessAnOutput() {
         let devices = [
             outputDevice(id: "teams", transport: .virtual, isDefault: false),
             outputDevice(id: "speakers", transport: .builtIn, isDefault: false),
             outputDevice(id: "usb", transport: .usb, isDefault: false)
         ]
 
-        #expect(AudioRouteResolver.outputDevice(for: .systemDefault, in: devices)?.id == "speakers")
+        #expect(AudioRouteResolver.outputDevice(for: .systemDefault, in: devices) == nil)
     }
 
     @Test func explicitRouteFallsBackSafelyWhenDeviceDisappears() {

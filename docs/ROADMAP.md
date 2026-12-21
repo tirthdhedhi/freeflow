@@ -1,6 +1,6 @@
 # Roadmap
 
-Each phase requires explicit approval and completion of its acceptance criteria before the next begins.
+Phase transitions follow the standing approval in AGENTS.md and require completion of acceptance criteria. Phase 4 is currently held for System Default hardware validation; Phase 5 must not begin yet.
 
 ## Phase 0 — Project initialization
 

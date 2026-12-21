@@ -66,3 +66,5 @@ Errors will be typed and classified as transient, permission, unsupported-format
 
 Callbacks must not allocate, block, log, access persistence, perform actor calls, or mutate UI state. They use preallocated memory and bounded real-time-safe communication. Diagnostics are counters sampled by the control plane. Performance tests will enforce callback timing, underrun counts, memory stability, and teardown safety.
 
+
+Core Audio scalar/structure reads require an explicit value type at every call site. This prevents optional inference through `try?` and nil coalescing from using the wrong memory representation. System Default requires a discovered default marker; it does not guess speakers.

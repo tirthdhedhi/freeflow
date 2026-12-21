@@ -15,6 +15,9 @@ All notable changes to FreeFlow are documented in this file. Versions follow the
 
 ### Fixed
 
+- Require explicit Core Audio property value types to prevent optional generic inference from returning invalid defaults, transport, sample-rate, and running-state values.
+- Leave unresolved System Default routes unavailable rather than guessing the built-in speakers.
+
 - System Default no longer falls through to the first alphabetically discovered virtual or USB device when Core Audio briefly omits its default marker.
 
 ## [0.4.0] — Phase 3

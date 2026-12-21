@@ -4,11 +4,11 @@
 - **Completed:** Phase 0 foundation; Phase 1 discovery; Phase 1.1 design system; Phase 2 capture; Phase 3 independent gain/mute; concurrent process sessions; automatic discovery reconciliation; paused-application retention; stable system-default or UID route intent; automatic default-change migration; missing-device fallback and preferred-device restoration; outermost application identity resolution for nested audio helpers.
 - **Pending:** Manual light/dark, keyboard/focus, Reduce Motion, multiple-resolution and multi-display review; device arrival/removal and route-recovery matrix across built-in, Bluetooth, USB, and HDMI hardware.
 - **Build status:** Passed (`xcodebuild ... build`). ARM64 bundle and ad-hoc signing completed.
-- **Test status:** 19/19 passed with direct Apple `xctest` (four XCTest and fifteen Swift Testing tests), including resilient system-default resolution, route fallback/restoration, duplex-aggregate tap selection, interleaved-to-planar channel transport, deterministic PCM pass-through, Float32/Float64 gain/mute ramps, counters, and real Core Audio discovery startup/enumeration/teardown.
+- **Test status:** 20/20 passed with direct Apple `xctest` (four XCTest and sixteen Swift Testing tests), including resilient system-default resolution, route fallback/restoration, duplex-aggregate tap selection, interleaved-to-planar channel transport, deterministic PCM pass-through, Float32/Float64 gain/mute ramps, counters, and real Core Audio discovery startup/enumeration/teardown.
 - **Known issues:** Concurrent capture, independent volume/mute, application identity, same-device operation, multiple output discovery, and AirPods routing are confirmed on real hardware with Dia and Spotify. Hardware hot-plug and the full built-in/Bluetooth/USB/HDMI route-recovery matrix remain pending.
 - **Technical decisions:** One public macOS Core Audio process tap and private aggregate per managed process; `.muted` plus explicit output pass-through; reverse-order idempotent teardown; allocation-free callback copying; Swift atomic diagnostics sampled by the main actor; independent in-memory controls keyed by PID; no recording or persistence of PCM.
 - **Blockers:** The Xcode test-manager sandbox prevents standard test launch; direct Apple `xctest` is the verified runner. Hardware matrix access is pending.
-- **Next recommended task:** Implement device removal/default-change recovery and stable UID-based route intent, then validate distinct simultaneous destinations before finalizing v0.5.0.
+- **Next recommended task:** Validate the explicitly typed default-output property fix on hardware: speakers/AirPods switching, pinned-route isolation, disconnect/reconnect, paused controls, and quit cleanup. Do not finalize v0.5.0 or start Phase 5 until accepted.
 
 ## Autonomous implementation checklist
 
@@ -60,3 +60,9 @@
 - [ ] Add release/privacy documentation and reproducible distribution packaging.
 - [ ] Prepare and verify release candidate(s), signing/notarization status, checksums, and final release.
 
+
+## System Default diagnosis
+
+A standalone live probe reproduced the failure: the generic `value` read inside `try? … ??` returned object ID 0, whereas a directly typed read returned 109 (AirPods). Requiring an explicit value type makes both return 109. Both default selectors identified the AirPods output UID; no proxy mapping was needed in this observation. The fix also types transport, sample-rate, process-running, PID, and tap-format reads explicitly. System Default no longer guesses built-in speakers when its marker is unavailable. Audible migration acceptance remains pending; application metadata stays 0.4.0/build 5.
+
+Validation for this fix: unsigned Debug build-for-testing passed in `/tmp/freeflow-routing-fix`; direct Apple xctest passed 20 tests. Only App Intents metadata-extraction warnings were emitted (no AppIntents dependency). No audible hardware result is claimed.
