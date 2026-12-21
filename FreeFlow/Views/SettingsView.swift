@@ -78,7 +78,7 @@ private struct GeneralSettingsPane: View {
         Form {
             Section("Launch") {
                 VStack(alignment: .leading, spacing: 12) {
-                Toggle("Launch FreeFlow at login", isOn: Binding(get: { loginStatus == .enabled }, set: updateLoginItem))
+                Toggle("Launch FreeFlow at login", isOn: Binding(get: { loginStatus == .enabled }, set: { updateLoginItem($0) }))
                 Text("Open FreeFlow automatically when you log in to your Mac.").font(.caption).foregroundStyle(.secondary)
                 Divider()
                 Label(loginDescription, systemImage: loginStatus == .enabled ? "checkmark.circle.fill" : "info.circle")
