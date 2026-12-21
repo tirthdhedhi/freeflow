@@ -40,11 +40,17 @@ struct AudioApplicationRow: View {
                 .accessibilityHidden(true)
 
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(application.name)
-                        .font(FreeFlowTypography.primaryRow)
-                        .foregroundStyle(FreeFlowColor.primaryText)
-                        .lineLimit(2)
-                        .truncationMode(.middle)
+                    HStack(spacing: 5) {
+                        Text(application.name)
+                            .font(FreeFlowTypography.primaryRow)
+                            .foregroundStyle(FreeFlowColor.primaryText)
+                            .lineLimit(1)
+                            .truncationMode(.middle)
+                        if isProducingAudio && !isIgnored {
+                            Circle().fill(FreeFlowColor.success).frame(width: 6, height: 6)
+                                .accessibilityLabel("Producing audio")
+                        }
+                    }
                     Text(activityDescription)
                         .font(FreeFlowTypography.secondary)
                         .foregroundStyle(activityColor)
@@ -63,9 +69,6 @@ struct AudioApplicationRow: View {
             }
 
             if case let .running(statistics) = captureState {
-                ProgressView(value: min(statistics.peak, 1), total: 1)
-                    .accessibilityLabel("Audio level for \(application.name)")
-                    .accessibilityValue("\(Int(min(statistics.peak, 1) * 100)) percent")
                 if statistics.renderOverloads > 0 {
                     Text("Render overloads: \(statistics.renderOverloads)").font(.caption).foregroundStyle(.orange)
                 }
@@ -86,7 +89,7 @@ struct AudioApplicationRow: View {
             .disabled(!isCaptured)
 
             HStack(spacing: FreeFlowSpacing.row) {
-                Image(systemName: "speaker.wave.2")
+                Image(systemName: "hifispeaker")
                     .foregroundStyle(FreeFlowColor.secondaryText)
                     .accessibilityHidden(true)
                 Picker("Output device for \(application.name)", selection: routeSelection) {
@@ -104,23 +107,30 @@ struct AudioApplicationRow: View {
                 .pickerStyle(.menu)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .disabled(outputDevices.isEmpty)
-            }
-
-            Menu("Multiple Outputs…") {
-                ForEach(outputDevices) { device in
-                    let selected = selectedOutputUIDs.contains(device.id)
-                    Button {
-                        var uids = selectedOutputUIDs
-                        if selected { uids.removeAll { $0 == device.id } }
-                        else { uids.append(device.id) }
-                        setRoutePreference(uids.isEmpty ? .systemDefault : .devices(uids: uids.sorted()))
-                    } label: {
-                        Label(device.name, systemImage: selected ? "checkmark.circle.fill" : "circle")
+                Menu {
+                    ForEach(outputDevices) { device in
+                        let selected = selectedOutputUIDs.contains(device.id)
+                        Button {
+                            var uids = selectedOutputUIDs
+                            if selected { uids.removeAll { $0 == device.id } }
+                            else { uids.append(device.id) }
+                            setRoutePreference(uids.isEmpty ? .systemDefault : .devices(uids: uids.sorted()))
+                        } label: {
+                            Label(device.name, systemImage: selected ? "checkmark.circle.fill" : "circle")
+                        }
                     }
+                } label: {
+                    Image(systemName: "point.3.connected.trianglepath.dotted")
+                        .frame(width: 18, height: 18)
                 }
-            }.accessibilityLabel("Select simultaneous outputs for \(application.name)")
+                .menuStyle(.borderlessButton)
+                .fixedSize()
+                .help("Select multiple outputs")
+                .accessibilityLabel("Select simultaneous outputs for \(application.name)")
+            }
             if case .devices = routePreference {
-                Text("Multiple outputs · device latency may differ").font(.caption).foregroundStyle(.secondary)
+                Label("Multiple outputs active · latency may differ", systemImage: "point.3.connected.trianglepath.dotted")
+                    .font(FreeFlowTypography.secondary).foregroundStyle(FreeFlowColor.secondaryText)
             }
             if isUsingFallback, let activeDeviceName {
                 Text("Using \(activeDeviceName) until the selected device reconnects")

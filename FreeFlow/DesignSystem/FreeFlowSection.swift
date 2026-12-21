@@ -19,7 +19,7 @@ struct FreeFlowSection<Content: View>: View {
             content
         }
         .padding(FreeFlowSpacing.card)
-        .background(.thinMaterial, in: RoundedRectangle(cornerRadius: FreeFlowRadius.card, style: .continuous))
+        .background(FreeFlowColor.cardBackground.opacity(0.72), in: RoundedRectangle(cornerRadius: FreeFlowRadius.card, style: .continuous))
         .overlay {
             RoundedRectangle(cornerRadius: FreeFlowRadius.card, style: .continuous)
                 .stroke(FreeFlowColor.separator.opacity(0.55), lineWidth: 0.5)

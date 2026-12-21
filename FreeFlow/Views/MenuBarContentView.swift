@@ -9,16 +9,28 @@ struct MenuBarContentView: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            header.padding(.horizontal, FreeFlowSpacing.outer).padding(.vertical, 12)
-            discoveryStatus.padding(.horizontal, FreeFlowSpacing.outer).padding(.bottom, 12)
+            header.padding(.horizontal, FreeFlowSpacing.outer).padding(.top, 14).padding(.bottom, 10)
+            discoveryStatus.padding(.horizontal, FreeFlowSpacing.outer).padding(.bottom, 10)
             Divider()
             ScrollView(.vertical) {
                 VStack(spacing: FreeFlowSpacing.section) {
                     activeApplicationsSection
-                    if preferences.entries.values.contains(where: { $0.isPinned == true }) {
-                        FreeFlowSection(title: "Pinned Apps", count: preferences.entries.values.filter { $0.isPinned == true }.count) {
-                            ForEach(preferences.entries.keys.sorted().filter { preferences.entries[$0]?.isPinned == true }, id: \.self) {
-                                SavedApplicationSettingsRow(identity: $0, outputDevices: discoveryStore.snapshot.outputDevices)
+                    if !inactivePinnedIdentities.isEmpty {
+                        FreeFlowSection(title: "Pinned", count: inactivePinnedIdentities.count) {
+                            ForEach(inactivePinnedIdentities, id: \.self) { identity in
+                                if let entry = preferences.entries[identity] {
+                                    HStack(spacing: FreeFlowSpacing.row) {
+                                        FreeFlowIconContainer { Image(systemName: "pin.fill").foregroundStyle(.secondary) }
+                                        VStack(alignment: .leading, spacing: 2) {
+                                            Text(entry.name ?? identity).font(FreeFlowTypography.primaryRow).lineLimit(1)
+                                            Text("Saved controls · opens automatically")
+                                                .font(FreeFlowTypography.secondary).foregroundStyle(.secondary)
+                                        }
+                                        Spacer()
+                                        SettingsLink { Image(systemName: "slider.horizontal.3") }
+                                            .buttonStyle(.borderless).help("Manage saved app")
+                                    }
+                                }
                             }
                         }
                     }
@@ -62,6 +74,13 @@ struct MenuBarContentView: View {
                 .foregroundStyle(FreeFlowColor.tertiaryText)
                 .accessibilityLabel("Version \(applicationInfo.version)")
         }
+    }
+
+    private var inactivePinnedIdentities: [String] {
+        let active = Set(discoveryStore.snapshot.activeProcesses.compactMap(ApplicationAudioPreferences.identity(for:)))
+        return preferences.entries.keys.filter {
+            preferences.entries[$0]?.isPinned == true && !active.contains($0)
+        }.sorted()
     }
 
     private var discoveryStatus: some View {

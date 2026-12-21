@@ -7,10 +7,12 @@ enum FreeFlowSpacing {
     static let row: CGFloat = 8
     static let card: CGFloat = 12
     static let compact: CGFloat = 4
+    static let micro: CGFloat = 2
 }
 
 enum FreeFlowRadius {
     static let card: CGFloat = 10
+    static let control: CGFloat = 7
 }
 
 enum FreeFlowIconSize {
@@ -23,6 +25,7 @@ enum FreeFlowPanelMetrics {
     static let screenMargin: CGFloat = 8
     static let topInset: CGFloat = 8
     static let footerControlHeight: CGFloat = 30
+    static let controlHeight: CGFloat = 28
 }
 
 enum FreeFlowTypography {
@@ -42,6 +45,22 @@ enum FreeFlowColor {
     static let success = Color(nsColor: .systemGreen)
     static let error = Color(nsColor: .systemRed)
     static let loading = Color(nsColor: .systemOrange)
+    static let cardBackground = Color(nsColor: .controlBackgroundColor)
+    static let subtleBackground = Color(nsColor: .unemphasizedSelectedContentBackgroundColor).opacity(0.45)
+}
+
+struct FreeFlowStatusPill: View {
+    let title: String
+    let color: Color
+    var body: some View {
+        HStack(spacing: 5) {
+            Circle().fill(color).frame(width: 6, height: 6)
+            Text(title).font(FreeFlowTypography.secondary.weight(.medium))
+        }
+        .foregroundStyle(FreeFlowColor.secondaryText)
+        .padding(.horizontal, 8).padding(.vertical, 4)
+        .background(FreeFlowColor.subtleBackground, in: Capsule())
+    }
 }
 
 struct FreeFlowIconContainer<Content: View>: View {

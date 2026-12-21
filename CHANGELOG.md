@@ -12,6 +12,11 @@ All notable changes to FreeFlow are documented in this file. Versions follow the
 - Device inspector, favorites/hiding, supported hardware volume, signal meters, and clipping counts.
 - Automation URL commands, manual update checking, original icons, packaging/checksum scripts, CI, and synthetic DSP/process performance tools.
 
+### Changed
+
+- Refined the menu panel with a single clear volume control, compact multi-output action, quieter section surfaces, and inactive-only pinned summaries.
+- Reorganized Settings into native General, Shortcuts, and Apps tabs with compact saved-app controls and friendly route names instead of raw device UIDs.
+
 ### Acceptance
 
 - Debug/Release builds and 38 automated tests passed; ad-hoc ZIP/checksum packaging verified.
