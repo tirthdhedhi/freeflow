@@ -103,3 +103,21 @@ Manual acceptance pending:
 The persistence feature is not tagged as a completed milestone before this manual acceptance.
 
 Saved-settings release update: v0.5.1/build 8 finalizes this increment after user-confirmed saving/restoration. Phase 7 as a whole is incomplete and Phase 5 remains on hold. Reset-dialog, broader hardware/format, accessibility, and soak checks remain separate pending validation.
+
+## Expanded backlog acceptance (pending)
+
+1. Pin a saved inactive app; configure gain, mute, and output before playback. Confirm saved controls apply on launch.
+2. Ignore a playing app; confirm ordinary audio returns and its private aggregate is removed. Re-enable it and confirm management resumes.
+3. Save/apply/delete profiles, reset one app, and verify migration from a version-1 preferences document.
+4. Configure non-conflicting global shortcuts; verify correct audible app targeting, step size, panel toggle, disabled bindings, and duplicate-registration errors.
+5. Test launch at login from an installed location, including approval-required and failed registration states.
+6. Inspect devices; favorite, hide/unhide, copy UID, change supported hardware volume, and test software fallback on managed streams only.
+7. Route one app to speakers and AirPods simultaneously. Verify independent software gains, mute, switching, removal/reconnection, and no accidental duplication on single-output routes. Repeat 44.1/48/96 kHz and mixed channel layouts.
+8. Run multi-device playback for at least two hours; measure acoustic latency/drift and observe dropouts. Core Audio compensation configuration is not proof of synchronization.
+9. Test sleep/wake, permission revoke/restore, service restart (only in a controlled test environment), source termination, rapid routes, and quit cleanup.
+10. Verify automation URLs from AUTOMATION.md and manual update checking; check invalid and duplicate parameters.
+11. Audit keyboard-only operation, focus visibility, VoiceOver, Reduce Motion, light/dark, many apps/devices, multiple displays, long names, and Settings scrolling.
+
+Use `scripts/benchmark-dsp.sh` for a synthetic stereo DSP baseline and `scripts/sample-performance.sh PID 600` for CPU/RSS metadata. Neither records audio. The DSP benchmark excludes capture, Core Audio conversion/buffering, scheduling latency, and acoustic output. Live underrun/drift/allocation budgets still need hardware instrumentation.
+
+Clock-rate estimates reject short/long intervals, sample discontinuities, invalid rates, and implausible offsets. Reported device latency and clock estimates exclude acoustic path and codec delays. Overload-notification counts are not exact underrun counts. No hardware synchronization bounds are claimed.

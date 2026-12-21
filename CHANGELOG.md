@@ -2,7 +2,21 @@
 
 All notable changes to FreeFlow are documented in this file. Versions follow the project phase roadmap and semantic versioning between milestones.
 
-## [Unreleased]
+## [Unreleased] — 0.6.0 development, build 9
+
+### Added
+
+- Pinned/ignored saved applications, individual reset, named profiles, and v1/v2-compatible unified version-3 preferences.
+- Login-item controls, configurable global shortcuts, permission status, retry, and lifecycle recovery.
+- Multi-output route selection, stacked aggregate fan-out, secondary-device drift compensation, independent software device gains, and PCM format guards.
+- Device inspector, favorites/hiding, supported hardware volume, signal meters, and clipping counts.
+- Automation URL commands, manual update checking, original icons, packaging/checksum scripts, CI, and synthetic DSP/process performance tools.
+
+### Acceptance
+
+- Debug/Release builds and 38 automated tests passed; ad-hoc ZIP/checksum packaging verified.
+- Implementation increment only; no v0.6.0 tag. Multi-output hardware, native UI/accessibility, login, automation delivery, stress/soak, and Developer ID/notarization acceptance remain pending. See docs/BACKLOG.md.
+
 
 ## [0.5.1] — Saved settings
 

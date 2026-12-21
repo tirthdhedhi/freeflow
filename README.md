@@ -57,3 +57,9 @@ Phase 4 hardware acceptance passed on the user’s speakers/AirPods setup. Broad
 Volume, mute, and output choices are saved locally and restored when each app is discovered again, including after app or FreeFlow relaunch. System Default continues following macOS; a missing pinned output retains its preferred UID for automatic restoration. Settings → Reset Saved App Settings clears saved choices and returns live controls to full volume, unmuted, on System Default. Apps without a stable identity remain session-only. No audio is stored.
 
 The v0.5.0 tag identifies finalized Phase 4 (build 6). Saved settings are finalized in v0.5.1/build 8 following user-confirmed saving/restoration; Phase 5 remains on hold.
+
+## Current development build — 0.6.0/build 9
+
+The non-optional backlog is approved. New controls include pinned/ignored apps, saved-app editing, profiles, launch at login, configurable shortcuts, device inspection/organization/volume, multi-output routing, meters, automation URLs, and manual update checks. This build is not a finalized v0.6.0 release.
+
+See [backlog and limitations](docs/BACKLOG.md), [automation](docs/AUTOMATION.md), [privacy](docs/PRIVACY.md), and [distribution](docs/DISTRIBUTION.md). New hardware/UI acceptance and distribution credentials remain outstanding.

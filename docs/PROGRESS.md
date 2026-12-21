@@ -82,3 +82,11 @@ Saved-settings validation: signed Debug build and build-for-testing succeeded; d
 Saved-settings release update: v0.5.1/build 8 finalizes this increment after user-confirmed saving/restoration. Phase 7 as a whole is incomplete and Phase 5 remains on hold. Reset-dialog, broader hardware/format, accessibility, and soak checks remain separate pending validation.
 
 Final release validation: Debug build and build-for-testing passed; direct Apple xctest passed 28/28 tests (4 XCTest, 24 Swift Testing).
+
+## Current override — non-optional backlog development
+
+The user approved the full non-optional backlog, superseding the Phase 5 hold. Current metadata is 0.6.0/build 9; the latest finalized tag remains v0.5.1. Implementation and remaining work are itemized in BACKLOG.md. The user elected to defer manual testing of this build. UI review could not attach because FreeFlow had no open window. No valid signing identities were available. No milestone tag will be created for unverified multi-output acceptance.
+
+Validation for the approved backlog increment: Debug build-for-testing and signed Release build passed; direct Apple xctest passed 38/38 tests (4 XCTest, 34 Swift Testing). Ad-hoc code-signature verification and ZIP/checksum packaging passed. Ten original app-icon asset dimensions were verified. Scripts passed zsh syntax checks. The CI workflow is configured but remote completion is not yet claimed. Only the unused App Intents metadata-extraction warning was emitted.
+
+Synthetic optimized DSP baseline: 10,000 stereo buffers of 256 frames; p50 5.625 μs, p95 8.125 μs, p99 8.458 μs, maximum 573.083 μs on this machine. This excludes capture, conversion, scheduling, HAL, and acoustic latency, and is not a real-time guarantee. User deferred manual UI/hardware checks. Full backlog completion and v0.6.0 tagging remain blocked on acceptance and distribution credentials.

@@ -1,6 +1,6 @@
 # Roadmap
 
-Phase transitions follow the standing approval in AGENTS.md and require completion of acceptance criteria. Phase 4 v0.5.0 is finalized with user-reported hardware acceptance. Saved settings from Phase 7 are explicitly brought forward as a separate development increment; Phase 5 must not begin yet.
+Phase transitions follow the standing approval in AGENTS.md and require completion of acceptance criteria. Phase 4 v0.5.0 is finalized with user-reported hardware acceptance. Saved settings from Phase 7 are explicitly brought forward as a separate development increment; The full non-optional backlog is now approved; work is tracked in BACKLOG.md.
 
 ## Phase 0 — Project initialization
 
@@ -87,3 +87,7 @@ Saved volume/mute/routes and reset are implemented early by explicit user reques
 
 
 Saved-settings release update: v0.5.1/build 8 finalizes this increment after user-confirmed saving/restoration. Phase 7 as a whole is incomplete and Phase 5 remains on hold. Reset-dialog, broader hardware/format, accessibility, and soak checks remain separate pending validation.
+
+## Current scope override
+
+The user approved all non-optional backlog items on December 21. See BACKLOG.md for implemented work, gaps, and acceptance blockers. Earlier Phase 5 hold statements are superseded by that authorization. No phase-completion claim is made for the development increment.

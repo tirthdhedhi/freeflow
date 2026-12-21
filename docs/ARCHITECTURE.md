@@ -70,3 +70,15 @@ Callbacks must not allocate, block, log, access persistence, perform actor calls
 Core Audio scalar/structure reads require an explicit value type at every call site. This prevents optional inference through `try?` and nil coalescing from using the wrong memory representation. System Default requires a discovered default marker; it does not guess speakers.
 
 Saved-settings release update: v0.5.1/build 8 finalizes this increment after user-confirmed saving/restoration. Phase 7 as a whole is incomplete and Phase 5 remains on hold. Reset-dialog, broader hardware/format, accessibility, and soak checks remain separate pending validation.
+
+## Expanded development architecture
+
+The application delegate subscribes to discovery independently of panel visibility. Workspace sleep stops discovery/capture; wake clears session attempts and restarts discovery. Core Audio service restarts increment snapshot generation; capture tears down stale sessions. The callback watchdog detects stalled counts while the source is producing audio.
+
+Preferences v3 consolidate profiles/device settings and add optional app metadata, pin/ignore policy, and multiple preferred UIDs while reading v1 entries. Ignoring releases the app session. Profiles snapshot app entries. Global shortcuts use Carbon's registered hotkeys, disabled by default; no event tap or Accessibility input interception is needed. Automation uses validated URL query commands.
+
+Multiple destinations use a stacked private aggregate with the first available selected device as clock master, and Core Audio drift compensation on other devices. Tap stereo is mapped independently into each destination's channels. Render layouts are checked before starting I/O. Membership changes restart only the affected process. FreeFlow exposes a control-plane clock-rate estimate from device sample/host timestamps but does not align acoustic latency itself. Overload notifications update atomic counters on a main-queue listener; they are not a complete underrun metric.
+
+App gain/metering is followed by per-output gain. Output gain storage is capped at 128 channels and allocated before I/O; atomic targets belong to the control plane, smoothed current values to the render callback. Callback captures own the processors until I/O teardown. HAL volume writes and all preference I/O occur outside the callback.
+
+See BACKLOG.md for unresolved acceptance and architectural limits; no completed multi-device acceptance is claimed.
