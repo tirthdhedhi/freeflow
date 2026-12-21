@@ -83,3 +83,7 @@ For every managed topology, test device unplug/replug, Bluetooth loss, process t
 The live property regression compares an explicitly typed direct read with the coalesced read used by discovery. Before the fix the standalone probe returned 0 versus AirPods ID 109; after the fix both returned 109. The resolver test requires an unresolved System Default to return no destination instead of guessing speakers.
 
 Pending hardware acceptance for this build: select speakers then AirPods in Control Center while Dia follows System Default and Spotify is pinned; confirm only Dia migrates. Repeat with both default-following, then verify pinned AirPods fallback/restoration, automatic discovery, paused controls, independent gain/mute, and quit cleanup. Do not infer audible success from property reads or callback counters.
+
+## Phase 4 acceptance report
+
+The user confirmed all nine final checks passed: both-default switching; pinned-route isolation; disconnect/reconnect fallback/restoration; independent volume/mute; paused controls; automatic discovery; rapid switching; ordinary playback and aggregate cleanup on quit; relaunch. These are user-reported hardware results on the speakers/AirPods setup, not an independently run full device/format matrix.

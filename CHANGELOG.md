@@ -4,6 +4,8 @@ All notable changes to FreeFlow are documented in this file. Versions follow the
 
 ## [Unreleased]
 
+## [0.5.0] — Phase 4
+
 ### Added
 
 - Automatic 1.5-second discovery reconciliation alongside Core Audio change notifications, leaving manual refresh as a recovery action.
@@ -19,6 +21,11 @@ All notable changes to FreeFlow are documented in this file. Versions follow the
 - Leave unresolved System Default routes unavailable rather than guessing the built-in speakers.
 
 - System Default no longer falls through to the first alphabetically discovered virtual or USB device when Core Audio briefly omits its default marker.
+
+### Verification
+
+- User confirmed all nine final hardware checks passed: default switching, pinned isolation, reconnect recovery, independent controls, paused controls, automatic discovery, rapid switching, quit cleanup, and relaunch.
+- Broader USB/HDMI, format-rate, accessibility, and long-duration matrices remain separate pending checks.
 
 ## [0.4.0] — Phase 3
 

@@ -6,7 +6,7 @@ FreeFlow is an independently designed native macOS menu bar application intended
 
 ## Status
 
-Phase 3 is implemented in version 0.4.0. FreeFlow uses public Core Audio process taps and private aggregate devices to discover and concurrently manage applications producing audio, apply independent click-free volume and mute controls, render transient PCM to selected outputs, and cleanly restore ordinary playback on teardown or failure. UID-based output selection is available as an early Phase 4 foundation; device recovery and persistent routes remain in progress.
+Phase 4 is implemented in version 0.5.0 (build 6). FreeFlow uses public Core Audio process taps and private aggregate devices to discover and concurrently manage applications producing audio, apply independent click-free volume and mute controls, render transient PCM to selected outputs, and cleanly restore ordinary playback on teardown or failure. UID-based routing, default-output tracking, and device recovery are implemented; persistent settings are next.
 
 ## Goals and planned features
 
@@ -50,4 +50,4 @@ open DerivedData/Build/Products/Debug/FreeFlow.app
 FreeFlow will process audio locally and will never record, retain, or transmit captured audio. The app includes the system-audio capture purpose string needed by future work but does not request capture access in Phase 0. It does not request microphone access.
 
 
-Phase 4 validation: System Default property reads now use explicit Core Audio value types. Hardware switching acceptance is pending; the app remains v0.4.0 (build 5), and v0.5.0 is not finalized.
+Phase 4 hardware acceptance passed on the user’s speakers/AirPods setup. Broader hardware, format, and accessibility matrices remain pending.

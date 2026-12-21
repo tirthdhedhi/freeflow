@@ -66,3 +66,9 @@
 A standalone live probe reproduced the failure: the generic `value` read inside `try? … ??` returned object ID 0, whereas a directly typed read returned 109 (AirPods). Requiring an explicit value type makes both return 109. Both default selectors identified the AirPods output UID; no proxy mapping was needed in this observation. The fix also types transport, sample-rate, process-running, PID, and tap-format reads explicitly. System Default no longer guesses built-in speakers when its marker is unavailable. Audible migration acceptance remains pending; application metadata stays 0.4.0/build 5.
 
 Validation for this fix: unsigned Debug build-for-testing passed in `/tmp/freeflow-routing-fix`; direct Apple xctest passed 20 tests. Only App Intents metadata-extraction warnings were emitted (no AppIntents dependency). No audible hardware result is claimed.
+
+## Phase 4 release — v0.5.0, build 6
+
+User reported all final nine hardware acceptance checks passing on speakers/AirPods with Dia and Spotify. Phase 4 is finalized for that verified matrix. Broader USB/HDMI, format-rate, accessibility, and soak checks remain pending. Phase 5 is on hold; saved settings are the next explicitly approved scope.
+
+Release validation: unsigned Debug build-for-testing succeeded; direct Apple xctest passed 20/20 (4 XCTest, 16 Swift Testing). Only the unused App Intents metadata-extraction warning remains.
