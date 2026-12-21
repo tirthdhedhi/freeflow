@@ -1,6 +1,6 @@
 # Roadmap
 
-Phase transitions follow the standing approval in AGENTS.md and require completion of acceptance criteria. Phase 4 is currently held for System Default hardware validation; Phase 5 must not begin yet.
+Phase transitions follow the standing approval in AGENTS.md and require completion of acceptance criteria. Phase 4 v0.5.0 is finalized with user-reported hardware acceptance. Saved settings from Phase 7 are explicitly brought forward as a separate development increment; Phase 5 must not begin yet.
 
 ## Phase 0 — Project initialization
 
@@ -66,6 +66,8 @@ Phase transitions follow the standing approval in AGENTS.md and require completi
 - **Risks:** UI implying unsupported behavior, rapid engine/UI state churn.
 
 ## Phase 7 — Preferences, reconnection, and launch at login
+
+Saved volume/mute/routes and reset are implemented early by explicit user request. Audible relaunch validation is pending; this does not complete Phase 7.
 
 - **Objectives:** Persist intent and recover predictably across sessions and device changes.
 - **Tasks:** Versioned preferences, app/device identity reconciliation, reconnection policy, ServiceManagement login item, migration/reset UI.

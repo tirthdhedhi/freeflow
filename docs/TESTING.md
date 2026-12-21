@@ -87,3 +87,17 @@ Pending hardware acceptance for this build: select speakers then AirPods in Cont
 ## Phase 4 acceptance report
 
 The user confirmed all nine final checks passed: both-default switching; pinned-route isolation; disconnect/reconnect fallback/restoration; independent volume/mute; paused controls; automatic discovery; rapid switching; ordinary playback and aggregate cleanup on quit; relaunch. These are user-reported hardware results on the speakers/AirPods setup, not an independently run full device/format matrix.
+
+## Saved settings validation
+
+Automated coverage uses isolated UserDefaults suites and paused synthetic processes, without creating taps: restore across new stores/PIDs; owning-bundle identity; app isolation and helper synchronization; preferred UID versus temporary fallback; paused route selection; System Default intent; corrupt/unsupported documents; reset and PID reuse. PCM tests verify initial gain/mute is honored from the first sample.
+
+Manual acceptance pending:
+1. Give Dia and Spotify distinct volumes/mute/routes. Quit and reopen FreeFlow; verify restored controls and audible destinations.
+2. Quit and relaunch a source app to change its PID; verify its choices return.
+3. Relaunch FreeFlow with a pinned output disconnected; verify fallback, then preferred-route restoration on reconnect.
+4. Save System Default, change the macOS output while FreeFlow is closed, then relaunch; verify it follows the new default.
+5. Confirm restored mute has no initial audible burst from FreeFlow's managed renderer. Ordinary playback before capture is established is outside FreeFlow's control.
+6. In Settings cancel reset and verify no change, then confirm reset; verify full volume, unmuted, System Default, and defaults after another relaunch.
+
+The persistence feature is not tagged as a completed milestone before this manual acceptance.

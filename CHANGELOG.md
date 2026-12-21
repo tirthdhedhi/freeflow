@@ -4,6 +4,21 @@ All notable changes to FreeFlow are documented in this file. Versions follow the
 
 ## [Unreleased]
 
+### Added
+
+- Local versioned settings for per-app volume, mute, and route intent, restored using owning application identity across process and FreeFlow relaunches.
+- Shared controls for helper processes belonging to the same app, without changing other apps.
+- Reset Saved App Settings in Settings, including reset of current controls and routes.
+- Initial gain/mute applied before render startup to avoid a full-volume first buffer during restoration.
+- Safe handling of unreadable settings and preservation of unsupported newer formats until explicitly reset.
+
+### Validation status
+
+- Development metadata: 0.5.0, build 7; no new milestone tag.
+- Debug build, build-for-testing, ad-hoc signature verification, and all 28 automated tests passed.
+- Audible relaunch/reset acceptance remains pending. Phase 5 has not started.
+
+
 ## [0.5.0] — Phase 4
 
 ### Added

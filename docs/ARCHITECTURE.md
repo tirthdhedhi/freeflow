@@ -56,7 +56,7 @@ Multiple physical devices have independent clocks. Each output path will negotia
 
 ### Persistence
 
-Preferences will store application identity, gain/mute, route intent, and device UIDs—not transient object IDs. A versioned local format (likely `UserDefaults` for small settings) will support migrations. Missing devices retain intent without silently routing to an unsafe destination.
+`ApplicationAudioPreferences` owns a version-1 JSON document in local UserDefaults. It stores app identity, gain/mute, and preferred device UID (nil means System Default), excluding live destinations, PIDs, object IDs, and audio. Identity prefers the owning application's bundle identifier, then its standardized application path, then the process bundle identifier. Unknown identities remain session-only. Controls are loaded before session startup and saved on user changes, on the main actor. Multiple helpers of one app share intent. Missing pinned devices retain intent through the existing fallback/restoration resolver. A reset publisher updates live controls and reconciles routes. Unsupported versions are preserved read-only until reset; corrupt documents fall back to defaults and may be replaced by an explicit control change. Version 1 is the initial schema; no older persisted schema exists to migrate. Gain/mute initializes the gain processor before I/O starts; later changes retain smoothing.
 
 ### Recovery and errors
 

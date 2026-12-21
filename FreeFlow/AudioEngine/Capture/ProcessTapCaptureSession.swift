@@ -16,7 +16,7 @@ final class ProcessTapCaptureSession {
         stop()
     }
 
-    func start(selection: AudioCaptureSelection) throws {
+    func start(selection: AudioCaptureSelection, initialGain: Double = 1, muted: Bool = false) throws {
         guard !started,
               selection.processObjectID != kAudioObjectUnknown,
               !selection.outputDeviceUID.isEmpty
@@ -38,7 +38,7 @@ final class ProcessTapCaptureSession {
 
         do {
             format = try CoreAudioPropertyReader.value(objectID: tapID, as: AudioStreamBasicDescription.self, selector: kAudioTapPropertyFormat)
-            guard let gainProcessor = RealtimeGainProcessor(format: format) else {
+            guard let gainProcessor = RealtimeGainProcessor(format: format, initialGain: muted ? 0 : initialGain) else {
                 throw AudioCaptureFailure.unsupportedFormat
             }
             self.gainProcessor = gainProcessor

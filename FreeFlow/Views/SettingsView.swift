@@ -1,6 +1,8 @@
 import SwiftUI
 
 struct SettingsView: View {
+    @ObservedObject private var preferences = ApplicationAudioPreferences.shared
+    @State private var showingResetConfirmation = false
     private let applicationInfo = ApplicationInfo.from()
 
     var body: some View {
@@ -17,10 +19,19 @@ struct SettingsView: View {
                     .foregroundStyle(.secondary)
             }
 
-            Text("FreeFlow discovers audio output devices and applications currently producing audio. Discovery is read-only; capture, processing, and routing are not implemented yet.")
+            Text("Volume, mute, and output choices are saved automatically for each app and restored when it returns. Settings stay on this Mac.")
                 .multilineTextAlignment(.center)
                 .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
+            if let message = preferences.statusMessage {
+                Text(message).foregroundStyle(.secondary)
+            }
+            Button("Reset Saved App Settings…") { showingResetConfirmation = true }
+                .confirmationDialog("Reset all app settings?", isPresented: $showingResetConfirmation) {
+                    Button("Reset Settings", role: .destructive) { preferences.reset() }
+                } message: {
+                    Text("All apps will return to full volume, unmuted, following System Default. This also applies to current controls.")
+                }
         }
         .padding(32)
         .frame(width: 460)

@@ -1,14 +1,14 @@
 # Progress
 
-- **Current phase:** Phase 4 — Per-application output routing and device recovery
+- **Current scope:** Phase 4 finalized at v0.5.0/build 6; saved app settings development increment at 0.5.0/build 7. Phase 5 remains on hold.
 - **Completed:** Phase 0 foundation; Phase 1 discovery; Phase 1.1 design system; Phase 2 capture; Phase 3 independent gain/mute; concurrent process sessions; automatic discovery reconciliation; paused-application retention; stable system-default or UID route intent; automatic default-change migration; missing-device fallback and preferred-device restoration; outermost application identity resolution for nested audio helpers.
 - **Pending:** Manual light/dark, keyboard/focus, Reduce Motion, multiple-resolution and multi-display review; device arrival/removal and route-recovery matrix across built-in, Bluetooth, USB, and HDMI hardware.
 - **Build status:** Passed (`xcodebuild ... build`). ARM64 bundle and ad-hoc signing completed.
-- **Test status:** 20/20 passed with direct Apple `xctest` (four XCTest and sixteen Swift Testing tests), including resilient system-default resolution, route fallback/restoration, duplex-aggregate tap selection, interleaved-to-planar channel transport, deterministic PCM pass-through, Float32/Float64 gain/mute ramps, counters, and real Core Audio discovery startup/enumeration/teardown.
-- **Known issues:** Concurrent capture, independent volume/mute, application identity, same-device operation, multiple output discovery, and AirPods routing are confirmed on real hardware with Dia and Spotify. Hardware hot-plug and the full built-in/Bluetooth/USB/HDMI route-recovery matrix remain pending.
-- **Technical decisions:** One public macOS Core Audio process tap and private aggregate per managed process; `.muted` plus explicit output pass-through; reverse-order idempotent teardown; allocation-free callback copying; Swift atomic diagnostics sampled by the main actor; independent in-memory controls keyed by PID; no recording or persistence of PCM.
+- **Test status:** 28/28 passed with direct Apple `xctest` (four XCTest and twenty-four Swift Testing tests), including resilient system-default resolution, route fallback/restoration, duplex-aggregate tap selection, interleaved-to-planar channel transport, deterministic PCM pass-through, Float32/Float64 gain/mute ramps, counters, and real Core Audio discovery startup/enumeration/teardown.
+- **Known issues:** Concurrent capture, independent volume/mute, application identity, same-device operation, multiple output discovery, and AirPods routing are confirmed on real hardware with Dia and Spotify. Speakers/AirPods fallback/restoration passed user hardware testing. The broader USB/HDMI and format matrix remains pending.
+- **Technical decisions:** One public macOS Core Audio process tap and private aggregate per managed process; `.muted` plus explicit output pass-through; reverse-order idempotent teardown; allocation-free callback copying; Swift atomic diagnostics sampled by the main actor; live process controls keyed by PID with saved intent keyed by owning app identity; no recording or persistence of PCM.
 - **Blockers:** The Xcode test-manager sandbox prevents standard test launch; direct Apple `xctest` is the verified runner. Hardware matrix access is pending.
-- **Next recommended task:** Validate the explicitly typed default-output property fix on hardware: speakers/AirPods switching, pinned-route isolation, disconnect/reconnect, paused controls, and quit cleanup. Do not finalize v0.5.0 or start Phase 5 until accepted.
+- **Next recommended task:** Validate saved settings across FreeFlow and source-app relaunch, missing-device startup, and Settings reset. Do not start Phase 5.
 
 ## Autonomous implementation checklist
 
@@ -72,3 +72,9 @@ Validation for this fix: unsigned Debug build-for-testing passed in `/tmp/freefl
 User reported all final nine hardware acceptance checks passing on speakers/AirPods with Dia and Spotify. Phase 4 is finalized for that verified matrix. Broader USB/HDMI, format-rate, accessibility, and soak checks remain pending. Phase 5 is on hold; saved settings are the next explicitly approved scope.
 
 Release validation: unsigned Debug build-for-testing succeeded; direct Apple xctest passed 20/20 (4 XCTest, 16 Swift Testing). Only the unused App Intents metadata-extraction warning remains.
+
+## Saved settings development increment
+
+Implemented local version-1 preferences, stable app identity, volume/mute/route restoration, shared helper intent, pre-render initial gain, and reset. Development metadata is 0.5.0/build 7; no new tag or Phase 7 completion is claimed. Manual audible relaunch and Settings confirmation checks remain pending.
+
+Saved-settings validation: signed Debug build and build-for-testing succeeded; direct xctest passed 28/28 tests (4 XCTest, 24 Swift Testing, including parameterized initial-gain coverage). Bundle metadata verified as 0.5.0/build 7; ad-hoc signature verification passed. Only unused App Intents metadata-extraction warnings were emitted. Manual Settings UI and audible relaunch checks remain pending.

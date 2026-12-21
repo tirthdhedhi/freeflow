@@ -51,3 +51,9 @@ FreeFlow will process audio locally and will never record, retain, or transmit c
 
 
 Phase 4 hardware acceptance passed on the user’s speakers/AirPods setup. Broader hardware, format, and accessibility matrices remain pending.
+
+## Saved app settings (development build 7)
+
+Volume, mute, and output choices are saved locally and restored when each app is discovered again, including after app or FreeFlow relaunch. System Default continues following macOS; a missing pinned output retains its preferred UID for automatic restoration. Settings → Reset Saved App Settings clears saved choices and returns live controls to full volume, unmuted, on System Default. Apps without a stable identity remain session-only. No audio is stored.
+
+The v0.5.0 tag identifies finalized Phase 4 (build 6). Saved settings are a separately approved development increment (0.5.0/build 7), awaiting audible relaunch validation; Phase 5 remains on hold.

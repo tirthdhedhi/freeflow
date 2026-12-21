@@ -1,3 +1,4 @@
+import Combine
 import CoreAudio
 import Foundation
 
@@ -12,8 +13,50 @@ final class AudioCaptureStore: ObservableObject {
     private var emptyCallbackPolls: [pid_t: Int] = [:]
     private var latestSnapshot = AudioDiscoverySnapshot.empty
 
+    private let preferences: ApplicationAudioPreferences
+    private var identities: [pid_t: String] = [:]
+    private var resetSubscription: AnyCancellable?
+
+    init(preferences: ApplicationAudioPreferences = .shared) {
+        self.preferences = preferences
+        resetSubscription = preferences.didReset.sink { [weak self] in
+            self?.resetControls()
+        }
+    }
+
+    private func restoreControls(for process: AudioProcess) {
+        let identity = ApplicationAudioPreferences.identity(for: process)
+        if controls[process.processID] == nil || identities[process.processID] != identity {
+            identities[process.processID] = identity
+            controls[process.processID] = preferences.controls(for: identity)
+        }
+    }
+
+    private func saveAndApply(_ value: ApplicationAudioControls, for processID: pid_t) {
+        let identity = identities[processID]
+        preferences.save(value, for: identity)
+        let matchingIDs = identity.map { key in identities.filter { $0.value == key }.map(\.key) } ?? [processID]
+        for id in matchingIDs {
+            var updated = value
+            updated.activeOutputDeviceUID = controls[id]?.activeOutputDeviceUID
+            controls[id] = updated
+            applyControls(for: id)
+        }
+    }
+
+    private func resetControls() {
+        for id in Array(controls.keys) {
+            var value = ApplicationAudioControls()
+            value.activeOutputDeviceUID = controls[id]?.activeOutputDeviceUID
+            controls[id] = value
+            applyControls(for: id)
+        }
+        reconcileRoutes(for: latestSnapshot.activeProcesses, outputDevices: latestSnapshot.outputDevices)
+    }
+
     func start(process: AudioProcess, outputDevices: [AudioOutputDevice]) {
         guard sessions[process.processID] == nil else { return }
+        restoreControls(for: process)
         attemptedProcessIDs.insert(process.processID)
 
         let currentControls = controls(for: process.processID)
@@ -36,7 +79,7 @@ final class AudioCaptureStore: ObservableObject {
                 processObjectID: process.audioObjectID,
                 processID: process.processID,
                 outputDeviceUID: outputDevice.id
-            ))
+            ), initialGain: currentControls.gain, muted: currentControls.isMuted)
             sessions[process.processID] = session
             applyControls(for: process.processID)
             states[process.processID] = .running(session.statistics())
@@ -68,11 +111,14 @@ final class AudioCaptureStore: ObservableObject {
         let activeIDs = Set(snapshot.activeProcesses.map(\.processID))
         attemptedProcessIDs.formIntersection(activeIDs)
 
-        for processID in Set(sessions.keys).subtracting(activeIDs) {
+        for processID in Set(controls.keys).union(sessions.keys).subtracting(activeIDs) {
             stop(processID: processID)
             states.removeValue(forKey: processID)
             controls.removeValue(forKey: processID)
+            identities.removeValue(forKey: processID)
         }
+
+        for process in snapshot.activeProcesses { restoreControls(for: process) }
 
         reconcileRoutes(for: snapshot.activeProcesses, outputDevices: snapshot.outputDevices)
 
@@ -96,16 +142,15 @@ final class AudioCaptureStore: ObservableObject {
 
     func setGain(_ gain: Double, for processID: pid_t) {
         var value = controls(for: processID)
+        guard gain.isFinite else { return }
         value.gain = min(max(gain, 0), 1)
-        controls[processID] = value
-        applyControls(for: processID)
+        saveAndApply(value, for: processID)
     }
 
     func toggleMute(for processID: pid_t) {
         var value = controls(for: processID)
         value.isMuted.toggle()
-        controls[processID] = value
-        applyControls(for: processID)
+        saveAndApply(value, for: processID)
     }
 
     func setRoutePreference(_ preference: AudioRoutePreference, for process: AudioProcess) {
@@ -122,11 +167,12 @@ final class AudioCaptureStore: ObservableObject {
         )?.id
         guard value.routePreference != preference || value.activeOutputDeviceUID != resolvedUID else { return }
         value.routePreference = preference
-        controls[process.processID] = value
-
-        stop(processID: process.processID)
-        attemptedProcessIDs.remove(process.processID)
-        start(process: process, outputDevices: latestSnapshot.outputDevices)
+        saveAndApply(value, for: process.processID)
+        reconcileRoutes(for: latestSnapshot.activeProcesses, outputDevices: latestSnapshot.outputDevices)
+        if sessions[process.processID] == nil && process.isProducingAudio {
+            attemptedProcessIDs.remove(process.processID)
+            start(process: process, outputDevices: latestSnapshot.outputDevices)
+        }
     }
 
     private func reconcileRoutes(

@@ -12,18 +12,21 @@ final class RealtimeGainProcessor: @unchecked Sendable {
     private let rampFrameCount: UInt32
     private var currentGain: Double = 1
 
-    init(sampleFormat: SampleFormat, rampFrameCount: UInt32 = 256) {
+    init(sampleFormat: SampleFormat, rampFrameCount: UInt32 = 256, initialGain: Double = 1) {
+        let initial = initialGain.isFinite ? min(max(initialGain, 0), 1) : 1
+        currentGain = initial
+        targetGain.store(initial, ordering: .relaxed)
         self.sampleFormat = sampleFormat
         self.rampFrameCount = max(1, rampFrameCount)
     }
 
-    convenience init?(format: AudioStreamBasicDescription, rampFrameCount: UInt32 = 256) {
+    convenience init?(format: AudioStreamBasicDescription, rampFrameCount: UInt32 = 256, initialGain: Double = 1) {
         guard format.mFormatID == kAudioFormatLinearPCM,
               format.mFormatFlags & kAudioFormatFlagIsFloat != 0
         else { return nil }
         switch format.mBitsPerChannel {
-        case 32: self.init(sampleFormat: .float32, rampFrameCount: rampFrameCount)
-        case 64: self.init(sampleFormat: .float64, rampFrameCount: rampFrameCount)
+        case 32: self.init(sampleFormat: .float32, rampFrameCount: rampFrameCount, initialGain: initialGain)
+        case 64: self.init(sampleFormat: .float64, rampFrameCount: rampFrameCount, initialGain: initialGain)
         default: return nil
         }
     }

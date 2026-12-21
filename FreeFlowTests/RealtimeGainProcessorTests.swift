@@ -3,6 +3,18 @@ import Testing
 @testable import FreeFlow
 
 struct RealtimeGainProcessorTests {
+    @Test(arguments: [0.0, 0.25]) func restoredGainAppliesFromFirstSample(initial: Double) {
+        let samples = UnsafeMutablePointer<Float>.allocate(capacity: 4)
+        defer { samples.deallocate() }
+        samples.initialize(repeating: 1, count: 4)
+        var audio = AudioBufferList(mNumberBuffers: 1, mBuffers: AudioBuffer(
+            mNumberChannels: 1, mDataByteSize: 16, mData: UnsafeMutableRawPointer(samples)
+        ))
+        let processor = RealtimeGainProcessor(sampleFormat: .float32, initialGain: initial)
+        withUnsafeMutablePointer(to: &audio) { processor.process($0, frameCount: 4) }
+        #expect(Array(UnsafeBufferPointer(start: samples, count: 4)) == Array(repeating: Float(initial), count: 4))
+    }
+
     @Test func rampsToTargetWithoutAOneSampleDiscontinuity() {
         let samples = UnsafeMutablePointer<Float>.allocate(capacity: 8)
         defer { samples.deallocate() }
