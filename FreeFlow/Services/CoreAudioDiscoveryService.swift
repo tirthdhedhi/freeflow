@@ -184,7 +184,11 @@ final class CoreAudioDiscoveryService: AudioDiscoveryProviding {
 
     private func readRememberedProcesses(from objectIDs: [AudioObjectID]) -> [AudioProcess] {
         rememberedProcessIDs.formIntersection(objectIDs)
-        let processes: [AudioProcess] = objectIDs.compactMap { objectID -> AudioProcess? in
+        let processes = objectIDs.compactMap { readProcess(objectID: $0) }
+        return processes.sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
+    }
+
+    private func readProcess(objectID: AudioObjectID) -> AudioProcess? {
             let isRunningOutput: UInt32 = (try? CoreAudioPropertyReader.value(
                 objectID: objectID,
                 as: UInt32.self, selector: kAudioProcessPropertyIsRunningOutput
@@ -206,11 +210,10 @@ final class CoreAudioDiscoveryService: AudioDiscoveryProviding {
                 for: runningApplication?.bundleURL ?? executableURL(for: pid)
             )
             let owningBundle = applicationURL.flatMap(Bundle.init(url:))
-            let name = owningBundle?.object(forInfoDictionaryKey: "CFBundleDisplayName") as? String
-                ?? owningBundle?.object(forInfoDictionaryKey: "CFBundleName") as? String
-                ?? runningApplication?.localizedName
-                ?? bundleID?.split(separator: ".").last.map(String.init)
-                ?? "Process \(pid)"
+            let displayName = owningBundle?.object(forInfoDictionaryKey: "CFBundleDisplayName") as? String
+            let bundleName = owningBundle?.object(forInfoDictionaryKey: "CFBundleName") as? String
+            let fallbackName = bundleID?.split(separator: ".").last.map(String.init) ?? "Process \(pid)"
+            let name = displayName ?? bundleName ?? runningApplication?.localizedName ?? fallbackName
             return AudioProcess(
                 id: bundleID.map { "\($0):\(pid)" } ?? "pid:\(pid)",
                 audioObjectID: objectID,
@@ -220,8 +223,6 @@ final class CoreAudioDiscoveryService: AudioDiscoveryProviding {
                 applicationURL: applicationURL,
                 isProducingAudio: isRunningOutput != 0
             )
-        }
-        return processes.sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
     }
 
     private func startAutomaticRefresh() {
