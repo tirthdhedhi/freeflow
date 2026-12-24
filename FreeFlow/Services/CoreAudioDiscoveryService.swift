@@ -32,8 +32,8 @@ final class CoreAudioDiscoveryService: AudioDiscoveryProviding {
 
     private lazy var hardwareListener: AudioObjectPropertyListenerBlock = { [weak self] count, addresses in
         let serviceRestarted = (0..<Int(count)).contains { addresses[$0].mSelector == kAudioHardwarePropertyServiceRestarted }
-        MainActor.assumeIsolated {
-            guard let self else { return }
+        Task { @MainActor [weak self] in
+            guard let self, self.isStarted else { return }
             if serviceRestarted {
                 self.serviceGeneration &+= 1
                 self.stop()
@@ -43,7 +43,10 @@ final class CoreAudioDiscoveryService: AudioDiscoveryProviding {
         }
     }
     private lazy var processStateListener: AudioObjectPropertyListenerBlock = { [weak self] _, _ in
-        MainActor.assumeIsolated { try? self?.refresh() }
+        Task { @MainActor [weak self] in
+            guard let self, self.isStarted else { return }
+            try? self.refresh()
+        }
     }
 
     func start() throws {

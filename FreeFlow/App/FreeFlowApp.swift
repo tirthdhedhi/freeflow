@@ -47,6 +47,9 @@ final class FreeFlowApplicationDelegate: NSObject, NSApplicationDelegate {
         GlobalAudioShortcuts.shared.perform = { [weak self] action in self?.handleShortcut(action) }
         GlobalAudioShortcuts.shared.configure()
         discoveryStore.start()
+        if CommandLine.arguments.contains("--show-panel") {
+            DispatchQueue.main.async { [weak self] in self?.menuBarController?.showPanel() }
+        }
     }
 
     private func handleShortcut(_ action: Int) {
@@ -94,6 +97,11 @@ final class FreeFlowApplicationDelegate: NSObject, NSApplicationDelegate {
             }
             preferences.edit(controls, for: identity)
         }
+    }
+
+    func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
+        menuBarController?.showPanel()
+        return false
     }
 
     func applicationWillTerminate(_ notification: Notification) {

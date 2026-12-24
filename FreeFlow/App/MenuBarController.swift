@@ -13,7 +13,7 @@ final class MenuBarController: NSObject, NSWindowDelegate {
 
     init(discoveryStore: AudioDiscoveryStore, captureStore: AudioCaptureStore) {
         self.discoveryStore = discoveryStore
-        statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
+        statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
 
         let hostingView = NSHostingView(rootView: MenuBarContentView(
             discoveryStore: discoveryStore,
@@ -36,6 +36,13 @@ final class MenuBarController: NSObject, NSWindowDelegate {
         configureStatusItem()
         configurePanel(hostingView: hostingView, contentSize: contentSize)
         observeDiscoveryContent()
+        if CommandLine.arguments.contains("--status-diagnostics") {
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1) { [weak self] in
+                guard let self else { return }
+                let report = "visible=\(self.statusItem.isVisible) length=\(self.statusItem.length) policy=\(NSApp.activationPolicy().rawValue) button=\(String(describing: self.statusItem.button?.frame)) window=\(String(describing: self.statusItem.button?.window?.frame)) windowVisible=\(String(describing: self.statusItem.button?.window?.isVisible)) screens=\(NSScreen.screens.map { ($0.localizedName, $0.frame) })"
+                try? report.write(toFile: "/tmp/freeflow-status-diagnostics.txt", atomically: true, encoding: .utf8)
+            }
+        }
     }
 
     func shutdown() {
@@ -49,23 +56,13 @@ final class MenuBarController: NSObject, NSWindowDelegate {
 
     private func configureStatusItem() {
         guard let button = statusItem.button else { return }
-        let icon = NSImage(size: NSSize(width: 20, height: 18), flipped: false) { _ in
-            NSColor.black.setStroke()
-            for lane in 0..<3 {
-                let y = CGFloat(4 + lane * 5)
-                let path = NSBezierPath()
-                path.move(to: NSPoint(x: 2, y: y))
-                path.curve(to: NSPoint(x: 18, y: y), controlPoint1: NSPoint(x: 7, y: y + 4), controlPoint2: NSPoint(x: 13, y: y - 4))
-                path.lineWidth = 1.5
-                path.lineCapStyle = .round
-                path.stroke()
-            }
-            return true
-        }
-        icon.isTemplate = true
-        icon.accessibilityDescription = "FreeFlow"
-        button.image = icon
-        button.imagePosition = .imageOnly
+        statusItem.autosaveName = "FreeFlow.MenuBar"
+        statusItem.isVisible = true
+        button.image = nil
+        button.title = "FF"
+        button.imagePosition = .noImage
+        button.toolTip = "FreeFlow — application audio controls"
+        button.setAccessibilityLabel("FreeFlow")
         button.target = self
         button.action = #selector(togglePanel)
         button.sendAction(on: [.leftMouseUp])
@@ -91,8 +88,10 @@ final class MenuBarController: NSObject, NSWindowDelegate {
         panel.isVisible ? dismissPanel() : presentPanel()
     }
 
-    private func presentPanel() {
-        guard let screen = statusItem.button?.window?.screen ?? NSScreen.main else { return }
+    func showPanel() { presentPanel(on: NSScreen.main) }
+
+    private func presentPanel(on requestedScreen: NSScreen? = nil) {
+        guard let screen = requestedScreen ?? statusItem.button?.window?.screen ?? NSScreen.main else { return }
         resizePanel(for: screen)
         panel.setFrameOrigin(
             PanelPositioning.origin(
