@@ -137,3 +137,5 @@ Submix 0.6.0/build 11 restores the independent project lineage with original cod
 ## Compact mixer build 12
 
 Implemented the provided compact design in native views. Added explicit Core Audio default-device selection and input hardware-volume access on the UI/control plane; no input PCM capture or microphone-recording permission. Existing capture/routing/DSP remains independent. Tests cover stable input identities and rejection of missing default devices without changing the system selection. Manual checks remain: fader drag/keyboard/VoiceOver, output/input switching, edit/restore, paused/muted controls, routing Apply/Cancel, unsupported input levels, multi-display placement, and audio continuity.
+
+Build 13: the mixer has no ScrollView. SwiftUI natural-height measurements drive panel sizing; bounded row pages handle display overflow, including edit-mode rows, instead of scrolling. Debug build and all 43 tests passed. Manual resize, many-row, input/edit-toggle, and multi-display checks remain pending.

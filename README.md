@@ -5,7 +5,7 @@ Independent native macOS application audio control, developed from the original 
 ## Development build
 
 - macOS 15+, Apple Silicon, Swift 6.
-- Version 0.6.0, build 12; this is not a finalized release.
+- Version 0.6.0, build 13; this is not a finalized release.
 - Per-app gain/mute, saved routes, system-default tracking, reconnect recovery, pinned/ignored apps, profiles, device inspection, and native Settings.
 - Multi-output, accessibility, login, and hardware matrices retain their documented acceptance requirements.
 - Submix has a new bundle identity (`dev.tirthdhedhi.submix`) and URL scheme (`submix://`). macOS may require separate system-audio and menu-bar authorization. Microphone access is not requested.

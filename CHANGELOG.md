@@ -2,7 +2,15 @@
 
 All notable changes to Submix are documented in this file. Versions follow the project phase roadmap and semantic versioning between milestones.
 
-## [Unreleased] — Submix 0.6.0 development, build 12
+## [Unreleased] — Submix 0.6.0 development, build 13
+
+### Responsive panel
+
+- Measure the mixer’s natural height and resize the native panel as visible content changes.
+- Remove mixer scrolling; use Previous/Next pages only when content exceeds the current display height.
+- Recalculate the available height on each display/open.
+
+## Previous compact mixer increment — build 12
 
 ### Compact mixer UI
 

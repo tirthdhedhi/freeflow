@@ -13,6 +13,10 @@ struct MenuBarContentView: View {
     @ObservedObject private var preferences = ApplicationAudioPreferences.shared
     @ObservedObject var discoveryStore: AudioDiscoveryStore
     @ObservedObject var captureStore: AudioCaptureStore
+    var availableHeight: CGFloat = 900
+    var onContentHeightChange: (CGFloat) -> Void = { _ in }
+    @State private var page = 0
+    @State private var overflowPenalty = 0
     @State private var input = false
     @State private var editing = false
     @State private var inputs: [MixerInputDevice] = []
@@ -23,15 +27,15 @@ struct MenuBarContentView: View {
         VStack(spacing: 0) {
             header.padding(.bottom, 12)
             Rectangle().fill(MixerStyle.line).frame(height: 1)
-            ScrollView {
+            Group {
                 VStack(alignment: .leading, spacing: 0) {
                     sectionHeading(input ? "Input devices" : "Output devices")
                     if input {
-                        ForEach(inputs) { device in MixerInputRow(device: device) { selectInput(device) } }
+                        ForEach(inputs.enumerated().filter { onPage($0.offset) }.map(\.element)) { device in MixerInputRow(device: device) { selectInput(device) } }
                         if inputs.isEmpty { empty("No input devices found") }
                         Text("Hardware input controls only. Submix does not capture microphone audio.").font(.system(size: 10)).foregroundStyle(MixerStyle.muted).padding(5)
                     } else {
-                        ForEach(visibleOutputs) { device in
+                        ForEach(visibleOutputs.enumerated().filter { onPage($0.offset) }.map(\.element)) { device in
                             MixerOutputRow(device: device, editing: editing) {
                                 do { try CoreAudioPropertyReader.selectDefaultDevice(uid: device.id, input: false) }
                                 catch { self.error = "Could not select output: \(error)" }
@@ -41,7 +45,7 @@ struct MenuBarContentView: View {
                     }
                     Rectangle().fill(MixerStyle.line).frame(height: 1).padding(.top, 8)
                     sectionHeading("Applications")
-                    ForEach(discoveryStore.snapshot.activeProcesses) { app in
+                    ForEach(displayedApps.enumerated().filter { onPage(deviceCount + $0.offset) }.map(\.element)) { app in
                         let key = ApplicationAudioPreferences.identity(for: app)
                         let ignored = key.flatMap { preferences.entries[$0]?.isIgnored } == true
                         if editing {
@@ -55,7 +59,7 @@ struct MenuBarContentView: View {
                             MixerApplicationRow(application: app, store: captureStore, devices: discoveryStore.snapshot.outputDevices, showMeters: showMeters)
                         }
                     }
-                    ForEach(inactivePins, id: \.self) { key in
+                    ForEach(inactivePins.enumerated().filter { onPage(deviceCount + displayedApps.count + $0.offset) }.map(\.element), id: \.self) { key in
                         if let entry = preferences.entries[key] {
                             HStack {
                                 SubmixAppIcon(path: entry.applicationPath, size: 30)
@@ -68,10 +72,10 @@ struct MenuBarContentView: View {
                     if discoveryStore.snapshot.activeProcesses.isEmpty && inactivePins.isEmpty { empty("Apps appear automatically when they play audio") }
                     if editing {
                         Text("Checked apps are managed by Submix. Unchecking restores normal macOS audio.").font(.system(size: 10)).foregroundStyle(MixerStyle.muted).padding(5)
-                        ForEach(preferences.entries.keys.sorted().filter { preferences.entries[$0]?.isIgnored == true && !activeIdentities.contains($0) }, id: \.self) { key in
+                        ForEach(inactiveIgnored.enumerated().filter { onPage(deviceCount + displayedApps.count + inactivePins.count + $0.offset) }.map(\.element), id: \.self) { key in
                             Toggle(preferences.entries[key]?.name ?? key, isOn: Binding(get: { false }, set: { if $0 { preferences.setIgnored(false, for: key) } })).toggleStyle(.checkbox).padding(5)
                         }
-                        ForEach(preferences.hiddenDevices.sorted(), id: \.self) { uid in
+                        ForEach(preferences.hiddenDevices.sorted().enumerated().filter { onPage(deviceCount + displayedApps.count + inactivePins.count + inactiveIgnored.count + $0.offset) }.map(\.element), id: \.self) { uid in
                             Button("Restore \(discoveryStore.snapshot.outputDevices.first { $0.id == uid }?.name ?? "hidden output")") { preferences.setDeviceHidden(false, uid: uid) }.padding(5)
                         }
                     }
@@ -80,11 +84,24 @@ struct MenuBarContentView: View {
                         HStack { Text(message).font(.caption); Button("Retry") { discoveryStore.refresh() } }.foregroundStyle(.orange).padding(5)
                     }
                 }
-            }.scrollBounceBehavior(.basedOnSize)
+            }
+            if pageCount > 1 {
+                HStack {
+                    Button("Previous") { page = max(0, page - 1) }.disabled(page == 0)
+                    Spacer(); Text("\(page + 1) of \(pageCount)").font(.caption).foregroundStyle(MixerStyle.muted); Spacer()
+                    Button("Next") { page = min(pageCount - 1, page + 1) }.disabled(page >= pageCount - 1)
+                }.controlSize(.small).padding(.top, 10)
+            }
             Rectangle().fill(MixerStyle.line).frame(height: 1).padding(.top, 8)
             HStack { Spacer(); Button("Quit") { NSApp.terminate(nil) }.buttonStyle(.plain).font(.system(size: 11)).foregroundStyle(MixerStyle.muted) }.padding(.top, 10).padding(.trailing, 10)
         }
-        .padding(12).frame(width: SubmixPanelMetrics.width).frame(maxHeight: .infinity)
+        .padding(12).frame(width: SubmixPanelMetrics.width).fixedSize(horizontal: false, vertical: true)
+        .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { height in
+            if height > availableHeight && pageCapacity > 1 { overflowPenalty += 1 }
+            else { onContentHeightChange(height) }
+        }
+        .onChange(of: availableHeight) { _, _ in overflowPenalty = 0 }
+        .onChange(of: pageCount) { _, count in page = min(page, max(0, count - 1)) }
         .background(LinearGradient(colors: [Color(red: 0.18, green: 0.19, blue: 0.24), MixerStyle.background], startPoint: .topLeading, endPoint: .bottomTrailing))
         .foregroundStyle(Color(red: 0.95, green: 0.95, blue: 0.98)).tint(MixerStyle.accent)
         .preferredColorScheme(.dark)
@@ -95,11 +112,22 @@ struct MenuBarContentView: View {
             }
         }
     }
+    private var displayedApps: [AudioProcess] {
+        discoveryStore.snapshot.activeProcesses.filter { app in
+            editing || ApplicationAudioPreferences.identity(for: app).flatMap { preferences.entries[$0]?.isIgnored } != true
+        }
+    }
+    private var deviceCount: Int { input ? inputs.count : visibleOutputs.count }
+    private var inactiveIgnored: [String] { editing ? preferences.entries.keys.sorted().filter { preferences.entries[$0]?.isIgnored == true && !activeIdentities.contains($0) } : [] }
+    private var pageCapacity: Int { max(1, Int((availableHeight - 200) / 47) - overflowPenalty) }
+    private var pageCount: Int { max(1, (deviceCount + displayedApps.count + inactivePins.count + inactiveIgnored.count + (editing ? preferences.hiddenDevices.count : 0) + pageCapacity - 1) / pageCapacity) }
+    private func onPage(_ index: Int) -> Bool { index / pageCapacity == page }
+
     private var header: some View {
         HStack(alignment: .top, spacing: 8) {
             HStack(spacing: 2) {
-                segment("speaker.wave.2", selected: !input) { input = false }
-                segment("mic", selected: input) { input = true }
+                segment("speaker.wave.2", selected: !input) { input = false; page = 0 }
+                segment("mic", selected: input) { input = true; page = 0 }
             }.padding(2).background(Color.black.opacity(0.20), in: RoundedRectangle(cornerRadius: 8))
             VStack(spacing: 5) {
                 Text("Submix").font(.system(size: 13, weight: .bold))
@@ -158,7 +186,7 @@ private struct MixerApplicationRow: View {
                 AudioRouteControl(name: application.name, preference: controls.routePreference, devices: devices, compactMultipleButton: true) { store.setRoutePreference($0, for: application) }.buttonStyle(.plain).frame(width: 28)
             }.frame(minHeight: 47)
             if case let .failed(failure) = store.state(for: application.processID) {
-                HStack { Text(failure.description).font(.system(size: 10)); Spacer(); Button("Retry") { store.retry(process: application) } }.foregroundStyle(.orange)
+                HStack { Text(failure.description).font(.system(size: 10)).lineLimit(3).help(failure.description); Spacer(); Button("Retry") { store.retry(process: application) } }.foregroundStyle(.orange)
             }
         }.padding(.horizontal, 5)
     }

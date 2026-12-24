@@ -5,6 +5,7 @@ import SwiftUI
 @MainActor
 final class MenuBarController: NSObject, NSWindowDelegate {
     private let statusItem: NSStatusItem
+    private var measuredHeight: CGFloat?
     private let panel: MenuBarPanel
     private let discoveryStore: AudioDiscoveryStore
     private var globalMouseMonitor: Any?
@@ -34,6 +35,16 @@ final class MenuBarController: NSObject, NSWindowDelegate {
 
         super.init()
         configureStatusItem()
+        hostingView.rootView = MenuBarContentView(discoveryStore: discoveryStore, captureStore: captureStore,
+            availableHeight: (NSScreen.main?.visibleFrame.height ?? 900) - 16,
+            onContentHeightChange: { [weak self] height in
+                guard let self, height.isFinite, height > 0 else { return }
+                self.measuredHeight = ceil(height)
+                if self.panel.isVisible, let screen = self.panel.screen ?? NSScreen.main {
+                    self.resizePanel(for: screen)
+                    self.panel.setFrameOrigin(PanelPositioning.origin(panelSize: self.panel.frame.size, visibleScreenFrame: screen.visibleFrame, topInset: SubmixPanelMetrics.topInset))
+                }
+            })
         configurePanel(hostingView: hostingView, contentSize: contentSize)
         observeDiscoveryContent()
         if CommandLine.arguments.contains("--status-diagnostics") {
@@ -125,12 +136,16 @@ final class MenuBarController: NSObject, NSWindowDelegate {
     }
 
     private func resizePanel(for screen: NSScreen) {
-        let height = PanelSizing.constrainedHeight(
+        if let host = panel.contentView as? NSHostingView<MenuBarContentView>, host.rootView.availableHeight != screen.visibleFrame.height - 16 {
+            host.rootView.availableHeight = screen.visibleFrame.height - 16
+        }
+        let fallbackHeight = PanelSizing.constrainedHeight(
             deviceCount: discoveryStore.snapshot.outputDevices.count,
             applicationCount: discoveryStore.snapshot.activeProcesses.count + inactivePinnedCount,
             availableScreenHeight: screen.visibleFrame.height,
             screenMargin: SubmixPanelMetrics.screenMargin
         )
+        let height = min(measuredHeight ?? fallbackHeight, screen.visibleFrame.height - 16)
         panel.setContentSize(NSSize(width: SubmixPanelMetrics.width, height: height))
     }
 

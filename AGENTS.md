@@ -2,7 +2,7 @@
 
 ## Identity and scope
 
-Submix (`dev.tirthdhedhi.submix`) is a native macOS 15+ menu bar app, currently development version 0.6.0 (build 12), built with Swift 6 for Apple Silicon. Its purpose is local, granular per-application audio control and routing. The product must be independently designed; never copy code, assets, text, or proprietary behavior from competing applications.
+Submix (`dev.tirthdhedhi.submix`) is a native macOS 15+ menu bar app, currently development version 0.6.0 (build 13), built with Swift 6 for Apple Silicon. Its purpose is local, granular per-application audio control and routing. The product must be independently designed; never copy code, assets, text, or proprietary behavior from competing applications.
 
 All roadmap phases through production readiness are approved for autonomous implementation. Continue across phase boundaries after successful implementation and validation; pause only for genuine permission, hardware, authentication, destructive-operation, signing/notarization, or irresolvable architectural blockers. Never claim a feature, test result, visual check, hardware result, or API behavior that was not verified.
 
