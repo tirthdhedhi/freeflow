@@ -20,7 +20,7 @@ This scope supersedes the earlier Phase 5 hold. Optional DSP/EQ/boost, microphon
 ## Remaining acceptance and limitations
 
 - All new native UI workflows, global shortcuts, login approval/login cycle, automation delivery, and accessibility need manual validation. Existing native controls have accessibility labels; a complete keyboard/VoiceOver audit is not claimed.
-- Multi-output hardware acceptance is pending. Core Audio owns conversion, buffering, and drift correction. FreeFlow estimates device clock-rate offset from sample/host timestamps, but does not implement its own corrective clock controller or adjustable acoustic latency alignment. Outputs can have different acoustic latency, especially Bluetooth. No synchronization/latency bound is claimed.
+- Multi-output hardware acceptance is pending. Core Audio owns conversion, buffering, and drift correction. Submix estimates device clock-rate offset from sample/host timestamps, but does not implement its own corrective clock controller or adjustable acoustic latency alignment. Outputs can have different acoustic latency, especially Bluetooth. No synchronization/latency bound is claimed.
 - Changing multi-output membership currently restarts that application's aggregate, so surviving outputs may briefly interrupt. Unrelated applications retain their sessions.
 - Format validation rejects incompatible floating-point render layouts instead of interpreting incompatible PCM. Full 44.1/48/96 kHz and multichannel negotiation/conversion coverage remains pending.
 - Stereo repeats per destination; mono destinations receive the first tap channel, not a stereo downmix. Hardware channel-layout acceptance is pending.

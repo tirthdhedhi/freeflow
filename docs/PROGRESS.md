@@ -8,7 +8,7 @@
 - **Known issues:** Concurrent capture, independent volume/mute, application identity, same-device operation, multiple output discovery, and AirPods routing are confirmed on real hardware with Dia and Spotify. Speakers/AirPods fallback/restoration passed user hardware testing. The broader USB/HDMI and format matrix remains pending.
 - **Technical decisions:** One public macOS Core Audio process tap and private aggregate per managed process; `.muted` plus explicit output pass-through; reverse-order idempotent teardown; allocation-free callback copying; Swift atomic diagnostics sampled by the main actor; live process controls keyed by PID with saved intent keyed by owning app identity; no recording or persistence of PCM.
 - **Blockers:** The Xcode test-manager sandbox prevents standard test launch; direct Apple `xctest` is the verified runner. Hardware matrix access is pending.
-- **Next recommended task:** Validate saved settings across FreeFlow and source-app relaunch, missing-device startup, and Settings reset. Do not start Phase 5.
+- **Next recommended task:** Validate saved settings across Submix and source-app relaunch, missing-device startup, and Settings reset. Do not start Phase 5.
 
 ## Autonomous implementation checklist
 
@@ -65,7 +65,7 @@
 
 A standalone live probe reproduced the failure: the generic `value` read inside `try? … ??` returned object ID 0, whereas a directly typed read returned 109 (AirPods). Requiring an explicit value type makes both return 109. Both default selectors identified the AirPods output UID; no proxy mapping was needed in this observation. The fix also types transport, sample-rate, process-running, PID, and tap-format reads explicitly. System Default no longer guesses built-in speakers when its marker is unavailable. Audible migration acceptance remains pending; application metadata stays 0.4.0/build 5.
 
-Validation for this fix: unsigned Debug build-for-testing passed in `/tmp/freeflow-routing-fix`; direct Apple xctest passed 20 tests. Only App Intents metadata-extraction warnings were emitted (no AppIntents dependency). No audible hardware result is claimed.
+Validation for this fix: unsigned Debug build-for-testing passed in `/tmp/submix-routing-fix`; direct Apple xctest passed 20 tests. Only App Intents metadata-extraction warnings were emitted (no AppIntents dependency). No audible hardware result is claimed.
 
 ## Phase 4 release — v0.5.0, build 6
 
@@ -85,7 +85,7 @@ Final release validation: Debug build and build-for-testing passed; direct Apple
 
 ## Current override — non-optional backlog development
 
-The user approved the full non-optional backlog, superseding the Phase 5 hold. Current metadata is 0.6.0/build 9; the latest finalized tag remains v0.5.1. Implementation and remaining work are itemized in BACKLOG.md. The user elected to defer manual testing of this build. UI review could not attach because FreeFlow had no open window. No valid signing identities were available. No milestone tag will be created for unverified multi-output acceptance.
+The user approved the full non-optional backlog, superseding the Phase 5 hold. Current metadata is 0.6.0/build 9; the latest finalized tag remains v0.5.1. Implementation and remaining work are itemized in BACKLOG.md. The user elected to defer manual testing of this build. UI review could not attach because Submix had no open window. No valid signing identities were available. No milestone tag will be created for unverified multi-output acceptance.
 
 Validation for the approved backlog increment: Debug build-for-testing and signed Release build passed; direct Apple xctest passed 38/38 tests (4 XCTest, 34 Swift Testing). Ad-hoc code-signature verification and ZIP/checksum packaging passed. Ten original app-icon asset dimensions were verified. Scripts passed zsh syntax checks. The CI workflow is configured but remote completion is not yet claimed. Only the unused App Intents metadata-extraction warning was emitted.
 
@@ -98,3 +98,9 @@ Implemented the supplied panel states, routing/device surfaces, and seven Settin
 CI compatibility follow-up: the discovery type-check failure was cleared; Xcode 16.4 / Swift 6.1.2 then crashed generating the isolated Bool setter thunk for a direct login-item method reference. The binding now uses an explicit closure, preserving Swift 6 checks and macOS 15 support. Remote verification is in progress.
 
 The CI runner subsequently surfaced Swift 6.1 isolation diagnostics in discovery listeners. These control-plane callbacks now schedule main-actor tasks after consuming callback pointers, with started-state guards to prevent queued events from restarting a stopped service. No audio render callback performs an actor hop.
+
+## Submix identity increment
+
+Submix 0.6.0/build 11 restores the independent project lineage with original code and artwork. The existing repository URL is retained. New app identity and menu-bar/audio permission behavior require manual validation; previous UI/audio acceptance limitations still apply. No release tag is claimed.
+
+Submix validation: Debug build-for-testing and Release build passed; direct Apple xctest passed 41/41 tests (4 XCTest, 37 Swift Testing). Only unused App Intents metadata extraction warnings remained. The source tree was audited for excluded upstream application dependencies and references. Product launch/menu-bar/system-audio acceptance under the new bundle identity remains manual.

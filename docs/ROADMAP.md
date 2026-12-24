@@ -93,3 +93,7 @@ Saved-settings release update: v0.5.1/build 8 finalizes this increment after use
 The user approved all non-optional backlog items on December 21. See BACKLOG.md for implemented work, gaps, and acceptance blockers. Earlier Phase 5 hold statements are superseded by that authorization. No phase-completion claim is made for the development increment.
 
 UI build 10 implements the supplied screen family; UI/manual and audio acceptance remain pending, so neither Phase 5 nor Phase 6 is tagged complete.
+
+## Submix identity increment
+
+Submix 0.6.0/build 11 restores the independent project lineage with original code and artwork. The existing repository URL is retained. New app identity and menu-bar/audio permission behavior require manual validation; previous UI/audio acceptance limitations still apply. No release tag is claimed.

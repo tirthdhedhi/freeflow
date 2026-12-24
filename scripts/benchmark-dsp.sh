@@ -1,7 +1,7 @@
 #!/bin/zsh
 set -euo pipefail
 repo_root="${0:A:h:h}"
-benchmark_dir=$(mktemp -d /tmp/freeflow-benchmark.XXXXXX)
+benchmark_dir=$(mktemp -d /tmp/submix-benchmark.XXXXXX)
 trap 'rm -rf "$benchmark_dir"' EXIT
 cat > "$benchmark_dir/main.swift" <<'SWIFT'
 import AudioToolbox
@@ -32,5 +32,5 @@ let result: [String: Any] = ["iterations":iterations, "frames":frames,
  "scope":"Synthetic stereo gain, meter, and output gain only; excludes capture, conversion, HAL, scheduling, and acoustic latency"]
 print(String(data: try JSONSerialization.data(withJSONObject: result, options: [.prettyPrinted, .sortedKeys]), encoding: .utf8)!)
 SWIFT
-xcrun swiftc -O -swift-version 6 "$repo_root/FreeFlow/AudioEngine/Processing/RealtimeGainProcessor.swift" "$benchmark_dir/main.swift" -o "$benchmark_dir/benchmark"
+xcrun swiftc -O -swift-version 6 "$repo_root/Submix/AudioEngine/Processing/RealtimeGainProcessor.swift" "$benchmark_dir/main.swift" -o "$benchmark_dir/benchmark"
 "$benchmark_dir/benchmark"

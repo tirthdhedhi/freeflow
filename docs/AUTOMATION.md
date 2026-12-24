@@ -3,10 +3,10 @@
 The app registers the `freeflow` URL scheme. Commands target the owning application bundle identifier, never a PID. Values must be URL-encoded. Examples:
 
 ```sh
-open 'freeflow://volume?app=com.spotify.client&value=0.4'
-open 'freeflow://mute?app=com.spotify.client&value=true'
-open 'freeflow://route?app=com.spotify.client&value=default'
-open 'freeflow://profile?value=Work'
+open 'submix://volume?app=com.spotify.client&value=0.4'
+open 'submix://mute?app=com.spotify.client&value=true'
+open 'submix://route?app=com.spotify.client&value=default'
+open 'submix://profile?value=Work'
 ```
 
 For a pinned output, pass its persistent UID as the route value. Volume accepts finite values from 0 to 1; mute accepts true or false. Commands update saved controls even if the application is inactive. Unknown commands and duplicate query parameters are rejected. Profile commands apply an existing local profile.

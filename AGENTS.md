@@ -1,8 +1,8 @@
-# FreeFlow Agent Instructions
+# Submix Agent Instructions
 
 ## Identity and scope
 
-FreeFlow (`dev.tirthdhedhi.freeflow`) is a native macOS 15+ menu bar app, currently version 0.2.1, built with Swift 6 for Apple Silicon. Its purpose is local, granular per-application audio control and routing. The product must be independently designed; never copy code, assets, text, or proprietary behavior from competing applications.
+Submix (`dev.tirthdhedhi.submix`) is a native macOS 15+ menu bar app, currently development version 0.6.0 (build 11), built with Swift 6 for Apple Silicon. Its purpose is local, granular per-application audio control and routing. The product must be independently designed; never copy code, assets, text, or proprietary behavior from competing applications.
 
 All roadmap phases through production readiness are approved for autonomous implementation. Continue across phase boundaries after successful implementation and validation; pause only for genuine permission, hardware, authentication, destructive-operation, signing/notarization, or irresolvable architectural blockers. Never claim a feature, test result, visual check, hardware result, or API behavior that was not verified.
 
@@ -28,8 +28,8 @@ All processing stays local. Never record, persist, analyze for unrelated purpose
 ## Build and test
 
 ```sh
-xcodebuild -project FreeFlow.xcodeproj -scheme FreeFlow -configuration Debug -derivedDataPath DerivedData build
-xcodebuild -project FreeFlow.xcodeproj -scheme FreeFlow -configuration Debug -derivedDataPath DerivedData test
+xcodebuild -project Submix.xcodeproj -scheme Submix -configuration Debug -derivedDataPath DerivedData build
+xcodebuild -project Submix.xcodeproj -scheme Submix -configuration Debug -derivedDataPath DerivedData test
 ```
 
 Add meaningful unit coverage for nontrivial model and state logic. Hardware/audio-path work also requires integration and manual device-matrix testing documented in `docs/TESTING.md`.
@@ -113,3 +113,5 @@ Use patch versions for bug fixes between milestones. Keep the Xcode marketing ve
 
 At the end of every phase, report the application version, build number, build and test results, commits created, latest commit hash, version tag, GitHub push status, local/remote synchronization status, working-tree status, and remaining blockers.
 
+
+The user authorized the one-time restoration of the independent project lineage and force-with-lease update of main for the Submix rename. The normal no-history-rewrite policy remains in force for future work.

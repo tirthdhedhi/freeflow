@@ -1,8 +1,8 @@
 # Distribution
 
-Run `scripts/package-release.sh /tmp/freeflow-distribution` to build Release, verify its code signature, create a ZIP, and produce a SHA-256 checksum. The default project signature is ad-hoc: this is suitable for local validation, not a notarized public release.
+Run `scripts/package-release.sh /tmp/submix-distribution` to build Release, verify its code signature, create a ZIP, and produce a SHA-256 checksum. The default project signature is ad-hoc: this is suitable for local validation, not a notarized public release.
 
-For distribution, supply a Developer ID identity through `FREEFLOW_SIGNING_IDENTITY` and an existing Keychain notary profile through `FREEFLOW_NOTARY_PROFILE`. No credentials belong in the repository. The script signs with hardened runtime, submits to Apple, staples and validates the ticket, recreates the ZIP, and regenerates the checksum. It does not create credentials or change account settings.
+For distribution, supply a Developer ID identity through `SUBMIX_SIGNING_IDENTITY` and an existing Keychain notary profile through `SUBMIX_NOTARY_PROFILE`. No credentials belong in the repository. The script signs with hardened runtime, submits to Apple, staples and validates the ticket, recreates the ZIP, and regenerates the checksum. It does not create credentials or change account settings.
 
 This session found zero valid code-signing identities. Developer ID and notarization remain blocked. Validate installation, permission attribution, launch at login, quarantine/Gatekeeper, and updates from the final installed location before publishing a release.
 

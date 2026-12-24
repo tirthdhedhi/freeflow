@@ -10,7 +10,7 @@ struct UIRenderer {
             app.finishLaunching()
             let window = NSWindow(contentRect: NSRect(x: 150, y: 150, width: 840, height: 650), styleMask: [.titled, .closable, .resizable], backing: .buffered, defer: false)
             window.isReleasedWhenClosed = false
-            window.title = "FreeFlow Settings Preview"
+            window.title = "Submix Settings Preview"
             window.contentView = NSHostingView(rootView: SettingsView().environment(\.colorScheme, .dark))
             window.appearance = NSAppearance(named: .darkAqua)
             window.orderBack(nil)
@@ -19,7 +19,7 @@ struct UIRenderer {
         }
         app.setActivationPolicy(.prohibited)
         app.finishLaunching()
-        let directory = URL(fileURLWithPath: "/tmp/freeflow-ui-renders", isDirectory: true)
+        let directory = URL(fileURLWithPath: "/tmp/submix-ui-renders", isDirectory: true)
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
         func render<V: View>(_ view: V, name: String, width: CGFloat, height: CGFloat, dark: Bool = true) throws {
             let hosting = NSHostingView(rootView: view.environment(\.colorScheme, dark ? .dark : .light).environment(\.controlActiveState, .active))
@@ -52,7 +52,7 @@ struct UIRenderer {
             let view = AudioApplicationRow(application: process, isProducingAudio: producing, isIgnored: ignored, isCaptured: true,
                 captureState: state, gain: 0.75, isMuted: false, outputDevices: devices, routePreference: .device(uid: "preview-airpods"),
                 activeOutputDeviceUID: "preview-airpods", setGain: { _ in }, toggleMute: {}, setRoutePreference: { _ in })
-                .padding(16).frame(width: 380).background(FreeFlowColor.panelBackground)
+                .padding(16).frame(width: 380).background(SubmixColor.panelBackground)
             try render(view, name: "app-\(name)", width: 380, height: name == "denied" || name == "unsupported" || name == "stalled" ? 350 : 230)
         }
         try render(AudioRoutingPopover(name: "Spotify", preference: .device(uid: "preview-airpods"), devices: devices, multiple: false, apply: { _ in }, cancel: {}), name: "routing-single", width: 360, height: 360)

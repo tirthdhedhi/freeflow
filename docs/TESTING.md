@@ -6,25 +6,25 @@ Automated tests validate bundle metadata, initial engine status, panel placement
 
 ## Manual Phase 2 capture procedure
 
-1. Start audio in one application and open FreeFlow; confirm its row appears.
-2. FreeFlow should automatically initialize audio management. On first use, grant access in System Settings > Privacy & Security > Screen & System Audio Recording, then relaunch FreeFlow if macOS requests it.
+1. Start audio in one application and open Submix; confirm its row appears.
+2. Submix should automatically initialize audio management. On first use, grant access in System Settings > Privacy & Security > Screen & System Audio Recording, then relaunch Submix if macOS requests it.
 3. Confirm the row changes to “Volume and mute active” without an extra engine-start control.
 4. Select each available device from the application's output menu and confirm playback moves to that device after the stream restarts.
 5. Listen for uninterrupted, single-copy playback: no echo, doubling, distortion, or unexpected level change.
 6. If the row receives no audio callbacks, confirm it reports an error after about three seconds and ordinary playback resumes.
 7. Stop and restart capture repeatedly; confirm normal playback resumes immediately and no stale aggregate device remains in Audio MIDI Setup.
-8. Quit FreeFlow while capture is active, relaunch it, and confirm normal application playback and clean discovery.
+8. Quit Submix while capture is active, relaunch it, and confirm normal application playback and clean discovery.
 9. Repeat denial, process termination, default-output changes, silence, and 44.1/48/96 kHz cases where hardware permits. Record outcomes without recording audio content.
 10. Play audio simultaneously in at least two applications. Confirm both rows reach “Volume and mute active,” each slider and mute control affects only its application, both can mix to one destination, and selecting separate destinations does not interrupt the other application.
-11. Include a browser with a nested audio helper, such as Dia, and confirm FreeFlow presents the owning application name and icon rather than “helper.”
+11. Include a browser with a nested audio helper, such as Dia, and confirm Submix presents the owning application name and icon rather than “helper.”
 
 ## Manual Phase 4 routing procedure
 
 1. Route two simultaneously playing applications to different available devices; confirm each moves independently and its volume/mute controls remain isolated.
 2. Leave one application on System Default, change the macOS default output, and confirm only default-following routes migrate.
-3. Pin an application to AirPods or USB audio, disconnect that device, and confirm FreeFlow falls back to the current default without silencing unrelated applications.
+3. Pin an application to AirPods or USB audio, disconnect that device, and confirm Submix falls back to the current default without silencing unrelated applications.
 4. Reconnect the preferred device and confirm the pinned application returns to it automatically.
-5. Repeat rapid route changes and disconnect/reconnect cycles; confirm no stuck private aggregate devices remain and ordinary playback is restored when FreeFlow quits.
+5. Repeat rapid route changes and disconnect/reconnect cycles; confirm no stuck private aggregate devices remain and ordinary playback is restored when Submix quits.
 6. Start audio in a previously unseen application and confirm it appears without pressing Refresh.
 7. Pause playback for at least ten seconds and confirm its row remains with a paused status and unchanged volume, mute, and route controls.
 8. Resume playback and confirm capture and controls continue without pressing Refresh.
@@ -55,7 +55,7 @@ Phase 1 includes a real Core Audio enumeration smoke test and fake-backed listen
 
 ## Manual Phase 0 procedure
 
-1. Build and open `DerivedData/Build/Products/Debug/FreeFlow.app` in a logged-in macOS session.
+1. Build and open `DerivedData/Build/Products/Debug/Submix.app` in a logged-in macOS session.
 2. Confirm no permanent Dock icon appears and a waveform icon appears in the menu bar.
 3. Click it; confirm the panel opens horizontally centered 8 points below the usable top edge of the status item's display, independently of the icon's horizontal position.
 4. Confirm name, tagline, bundle version, uninitialized status, and empty state in light and dark appearances.
@@ -93,11 +93,11 @@ The user confirmed all nine final checks passed: both-default switching; pinned-
 Automated coverage uses isolated UserDefaults suites and paused synthetic processes, without creating taps: restore across new stores/PIDs; owning-bundle identity; app isolation and helper synchronization; preferred UID versus temporary fallback; paused route selection; System Default intent; corrupt/unsupported documents; reset and PID reuse. PCM tests verify initial gain/mute is honored from the first sample.
 
 Manual acceptance pending:
-1. Give Dia and Spotify distinct volumes/mute/routes. Quit and reopen FreeFlow; verify restored controls and audible destinations.
+1. Give Dia and Spotify distinct volumes/mute/routes. Quit and reopen Submix; verify restored controls and audible destinations.
 2. Quit and relaunch a source app to change its PID; verify its choices return.
-3. Relaunch FreeFlow with a pinned output disconnected; verify fallback, then preferred-route restoration on reconnect.
-4. Save System Default, change the macOS output while FreeFlow is closed, then relaunch; verify it follows the new default.
-5. Confirm restored mute has no initial audible burst from FreeFlow's managed renderer. Ordinary playback before capture is established is outside FreeFlow's control.
+3. Relaunch Submix with a pinned output disconnected; verify fallback, then preferred-route restoration on reconnect.
+4. Save System Default, change the macOS output while Submix is closed, then relaunch; verify it follows the new default.
+5. Confirm restored mute has no initial audible burst from Submix's managed renderer. Ordinary playback before capture is established is outside Submix's control.
 6. In Settings cancel reset and verify no change, then confirm reset; verify full volume, unmuted, System Default, and defaults after another relaunch.
 
 The persistence feature is not tagged as a completed milestone before this manual acceptance.
@@ -126,6 +126,10 @@ Clock-rate estimates reject short/long intervals, sample discontinuities, invali
 
 Automated coverage adds routing draft normalization/no mutation of original preference, unverified/verified/denied permission states, and profile invalidation on editing. All 41 tests passed via direct Apple xctest; signed Debug/Release builds passed.
 
-`./scripts/render-ui.sh` compiles an isolated executable without FreeFlowApp and renders actual SwiftUI views to `/tmp/freeflow-ui-renders`. Synthetic fixture states never start capture. Native preview navigation across all seven Settings pages passed. General/Devices/Permissions screenshots were inspected; light/dark and application-error layouts were rendered. Rendering is not proof of foreground interaction or hardware behavior.
+`./scripts/render-ui.sh` compiles an isolated executable without SubmixApp and renders actual SwiftUI views to `/tmp/submix-ui-renders`. Synthetic fixture states never start capture. Native preview navigation across all seven Settings pages passed. General/Devices/Permissions screenshots were inspected; light/dark and application-error layouts were rendered. Rendering is not proof of foreground interaction or hardware behavior.
 
 Manual checks still required: sidebar keyboard traversal/VoiceOver; profile text entry/save/apply/delete/replace; cancel and confirm each reset; single routing selection; multi-output Cancel leaves audio unchanged and Apply changes only the selected app; inspector hide/favorite/software override; Escape/outside-click with sheets/popovers; panel scrolling with many pinned/apps/devices; light/dark and multiple displays. Do not enable login items, change system permissions, or alter hardware volume merely to produce a screenshot.
+
+## Submix identity increment
+
+Submix 0.6.0/build 11 restores the independent project lineage with original code and artwork. The existing repository URL is retained. New app identity and menu-bar/audio permission behavior require manual validation; previous UI/audio acceptance limitations still apply. No release tag is claimed.

@@ -1,8 +1,17 @@
 # Changelog
 
-All notable changes to FreeFlow are documented in this file. Versions follow the project phase roadmap and semantic versioning between milestones.
+All notable changes to Submix are documented in this file. Versions follow the project phase roadmap and semantic versioning between milestones.
 
-## [Unreleased] — 0.6.0 development, build 10
+## [Unreleased] — Submix 0.6.0 development, build 11
+
+### Submix identity
+
+- Restore the independent original application lineage and adopt Submix branding, bundle identity, URL scheme, project/scheme/test names, and original artwork.
+- Preserve the independently implemented native interface and audio engine.
+- Keep reopen-to-panel access and provide a macOS Menu Bar settings link.
+- Earlier release entries describe the original FreeFlow development history.
+
+## Previous development increment — build 10
 
 ### Interface specification implementation
 
@@ -40,7 +49,7 @@ All notable changes to FreeFlow are documented in this file. Versions follow the
 
 ### Added
 
-- Local versioned settings for per-app volume, mute, and route intent, restored using owning application identity across process and FreeFlow relaunches.
+- Local versioned settings for per-app volume, mute, and route intent, restored using owning application identity across process and Submix relaunches.
 - Shared controls for helper processes belonging to the same app, without changing other apps.
 - Reset Saved App Settings in Settings, including reset of current controls and routes.
 - Initial gain/mute applied before render startup to avoid a full-volume first buffer during restoration.
@@ -108,7 +117,7 @@ All notable changes to FreeFlow are documented in this file. Versions follow the
 - Selected the process-tap input streams after physical-device input streams in duplex aggregate devices, preventing silent pass-through.
 - Added sample-aware interleaved/noninterleaved channel conversion between tap and hardware buffer layouts.
 - Built the tap into the aggregate's initial composition, enabled maximum-quality drift compensation, waited for the aggregate to become alive before starting I/O, and zero-filled output buffers before rendering.
-- Hid FreeFlow's private aggregate device and its own render process from discovery results.
+- Hid Submix's private aggregate device and its own render process from discovery results.
 - Removed the misleading play-shaped engine toggle and automatically starts audio management for an active application, keeping volume and mute available without a separate pass-through action.
 - Added a bounded startup watchdog so a tap that receives no callbacks stops cleanly, restores normal playback, and reports an actionable error instead of remaining stuck at “Starting audio controls.”
 - Refined application cards with a full-width volume control, percentage, mute state, and functional output selection; applications now appear before the device inventory.
