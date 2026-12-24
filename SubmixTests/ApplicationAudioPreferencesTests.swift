@@ -14,6 +14,25 @@ struct ApplicationAudioPreferencesTests {
         return (UserDefaults(suiteName: name)!, name)
     }
 
+    @Test func hiddenAppPersistsWithoutChangingAudioIntent() {
+        let (defaults, suite) = isolatedDefaults()
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let prefs = ApplicationAudioPreferences(defaults: defaults)
+        let key = "bundle:test.player"
+        let value = ApplicationAudioControls(gain: 0.4, isMuted: true, routePreference: .device(uid: "speakers"))
+        prefs.save(value, for: key)
+        prefs.setApplicationHidden(true, identity: key)
+        let restored = ApplicationAudioPreferences(defaults: defaults)
+        #expect(restored.hiddenApplications.contains(key))
+        #expect(restored.controls(for: key) == value)
+        #expect(restored.entries[key]?.isIgnored != true)
+        restored.setApplicationHidden(false, identity: key)
+        #expect(!ApplicationAudioPreferences(defaults: defaults).hiddenApplications.contains(key))
+        restored.setApplicationHidden(true, identity: key)
+        restored.reset()
+        #expect(restored.hiddenApplications.isEmpty)
+    }
+
     @Test func permissionStateDoesNotTreatUnverifiedAsVerified() {
         let status = CaptureStatus()
         status.update([:])

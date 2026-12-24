@@ -39,12 +39,14 @@ final class ApplicationAudioPreferences: ObservableObject {
         var favoriteDevices: [String]? = nil
         var softwareVolumes: [String: Double]? = nil
         var forcedSoftwareUIDs: [String]? = nil
+        var hiddenApplications: [String]? = nil
     }
 
     @Published private(set) var activeProfileName: String?
     @Published private(set) var statusMessage: String?
     let didChange = PassthroughSubject<Void, Never>()
     let didReset = PassthroughSubject<Void, Never>()
+    @Published private(set) var hiddenApplications = Set<String>()
     @Published private(set) var forcedSoftwareUIDs = Set<String>()
     @Published private(set) var softwareVolumes: [String: Double] = [:]
     @Published private(set) var profiles: [String: [String: Entry]] = [:]
@@ -78,6 +80,7 @@ final class ApplicationAudioPreferences: ObservableObject {
             favoriteDevices = Set(document.favoriteDevices ?? Array(favoriteDevices))
             softwareVolumes = document.softwareVolumes ?? softwareVolumes
             forcedSoftwareUIDs = Set(document.forcedSoftwareUIDs ?? [])
+            hiddenApplications = Set(document.hiddenApplications ?? [])
         } catch {
             statusMessage = "Saved settings could not be read. Default controls are in use."
         }
@@ -156,6 +159,7 @@ final class ApplicationAudioPreferences: ObservableObject {
     func remove(_ key: String) {
         guard canWrite else { return }
         activeProfileName = nil
+        hiddenApplications.remove(key)
         entries.removeValue(forKey: key)
         persist()
         didChange.send()
@@ -164,7 +168,7 @@ final class ApplicationAudioPreferences: ObservableObject {
     private func persist() {
         guard canWrite else { return }
         do {
-            let data = try JSONEncoder().encode(Document(applications: entries, profiles: profiles, hiddenDevices: Array(hiddenDevices).sorted(), favoriteDevices: Array(favoriteDevices).sorted(), softwareVolumes: softwareVolumes, forcedSoftwareUIDs: Array(forcedSoftwareUIDs).sorted()))
+            let data = try JSONEncoder().encode(Document(applications: entries, profiles: profiles, hiddenDevices: Array(hiddenDevices).sorted(), favoriteDevices: Array(favoriteDevices).sorted(), softwareVolumes: softwareVolumes, forcedSoftwareUIDs: Array(forcedSoftwareUIDs).sorted(), hiddenApplications: Array(hiddenApplications).sorted()))
             defaults.set(data, forKey: Self.storageKey)
             for key in ["audioProfiles", "hiddenOutputUIDs", "favoriteOutputUIDs", "softwareOutputVolumes"] {
                 defaults.removeObject(forKey: key)
@@ -218,6 +222,12 @@ final class ApplicationAudioPreferences: ObservableObject {
         didChange.send()
     }
 
+    func setApplicationHidden(_ hidden: Bool, identity: String) {
+        guard canWrite else { return }
+        if hidden { hiddenApplications.insert(identity) } else { hiddenApplications.remove(identity) }
+        persist()
+    }
+
     func setDeviceHidden(_ hidden: Bool, uid: String) {
         guard canWrite else { return }
         if hidden { hiddenDevices.insert(uid) } else { hiddenDevices.remove(uid) }
@@ -236,6 +246,7 @@ final class ApplicationAudioPreferences: ObservableObject {
         entries.removeAll()
         profiles.removeAll()
         hiddenDevices.removeAll()
+        hiddenApplications.removeAll()
         favoriteDevices.removeAll()
         softwareVolumes.removeAll()
         forcedSoftwareUIDs.removeAll()

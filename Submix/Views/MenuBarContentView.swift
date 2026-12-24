@@ -49,36 +49,29 @@ struct MenuBarContentView: View {
                         let key = ApplicationAudioPreferences.identity(for: app)
                         let ignored = key.flatMap { preferences.entries[$0]?.isIgnored } == true
                         if editing {
-                            HStack {
-                                Toggle(app.name, isOn: Binding(get: { !ignored }, set: { enabled in if let key { preferences.setIgnored(!enabled, for: key) } }))
-                                    .toggleStyle(.checkbox)
-                                Spacer()
-                                if let key { Button(preferences.entries[key]?.isPinned == true ? "Unpin" : "Pin") { preferences.setPinned(preferences.entries[key]?.isPinned != true, for: key) } }
-                            }.padding(8)
+                            if let key { editAppRow(identity: key, name: app.name, path: app.applicationURL?.path) }
+                            else { Text(app.name).font(.callout).padding(8) }
                         } else if !ignored {
                             MixerApplicationRow(application: app, store: captureStore, devices: discoveryStore.snapshot.outputDevices, showMeters: showMeters)
                         }
                     }
-                    ForEach(inactivePins.enumerated().filter { onPage(deviceCount + displayedApps.count + $0.offset) }.map(\.element), id: \.self) { key in
-                        if let entry = preferences.entries[key] {
-                            HStack {
-                                SubmixAppIcon(path: entry.applicationPath, size: 30)
-                                VStack(alignment: .leading, spacing: 3) { Text(entry.name ?? "Saved app").font(.system(size: 12, weight: .semibold)); Text("Ready when app opens").font(.system(size: 10)).foregroundStyle(MixerStyle.muted) }
-                                Spacer()
-                                SettingsLink { Image(systemName: "slider.horizontal.3") }.buttonStyle(.plain)
-                            }.padding(.vertical, 8).padding(.horizontal, 5)
-                        }
-                    }
-                    if discoveryStore.snapshot.activeProcesses.isEmpty && inactivePins.isEmpty { empty("Apps appear automatically when they play audio") }
                     if editing {
-                        Text("Checked apps are managed by Submix. Unchecking restores normal macOS audio.").font(.system(size: 10)).foregroundStyle(MixerStyle.muted).padding(5)
-                        ForEach(inactiveIgnored.enumerated().filter { onPage(deviceCount + displayedApps.count + inactivePins.count + $0.offset) }.map(\.element), id: \.self) { key in
-                            Toggle(preferences.entries[key]?.name ?? key, isOn: Binding(get: { false }, set: { if $0 { preferences.setIgnored(false, for: key) } })).toggleStyle(.checkbox).padding(5)
+                        ForEach(inactiveSaved.enumerated().filter { onPage(deviceCount + displayedApps.count + $0.offset) }.map(\.element), id: \.self) { key in
+                            if let entry = preferences.entries[key] { editAppRow(identity: key, name: entry.name ?? "Saved app", path: entry.applicationPath) }
                         }
-                        ForEach(preferences.hiddenDevices.sorted().enumerated().filter { onPage(deviceCount + displayedApps.count + inactivePins.count + inactiveIgnored.count + $0.offset) }.map(\.element), id: \.self) { uid in
-                            Button("Restore \(discoveryStore.snapshot.outputDevices.first { $0.id == uid }?.name ?? "hidden output")") { preferences.setDeviceHidden(false, uid: uid) }.padding(5)
+                    } else {
+                        ForEach(inactivePins.enumerated().filter { onPage(deviceCount + displayedApps.count + $0.offset) }.map(\.element), id: \.self) { key in
+                            if let entry = preferences.entries[key] {
+                                HStack {
+                                    SubmixAppIcon(path: entry.applicationPath, size: 30)
+                                    VStack(alignment: .leading, spacing: 3) { Text(entry.name ?? "Saved app").font(.system(size: 12, weight: .semibold)); Text("Ready when app opens").font(.system(size: 10)).foregroundStyle(MixerStyle.muted) }
+                                    Spacer(); SettingsLink { Image(systemName: "slider.horizontal.3") }.buttonStyle(.plain)
+                                }.padding(.vertical, 8).padding(.horizontal, 5)
+                            }
                         }
                     }
+                    if displayedApps.isEmpty && (editing ? inactiveSaved.isEmpty : inactivePins.isEmpty) { empty("No visible applications. Use Edit to restore hidden apps.") }
+                    if editing { Text("Hidden items stay managed and keep their audio settings.").font(.system(size: 10)).foregroundStyle(MixerStyle.muted).padding(5) }
                     if let error { Text(error).font(.caption).foregroundStyle(.orange).padding(5) }
                     if case let .failed(message) = discoveryStore.state {
                         HStack { Text(message).font(.caption); Button("Retry") { discoveryStore.refresh() } }.foregroundStyle(.orange).padding(5)
@@ -104,6 +97,7 @@ struct MenuBarContentView: View {
         .onChange(of: pageCount) { _, count in page = min(page, max(0, count - 1)) }
         .background(LinearGradient(colors: [Color(red: 0.18, green: 0.19, blue: 0.24), MixerStyle.background], startPoint: .topLeading, endPoint: .bottomTrailing))
         .foregroundStyle(Color(red: 0.95, green: 0.95, blue: 0.98)).tint(MixerStyle.accent)
+        .focusEffectDisabled()
         .preferredColorScheme(.dark)
         .task {
             while !Task.isCancelled {
@@ -114,14 +108,29 @@ struct MenuBarContentView: View {
     }
     private var displayedApps: [AudioProcess] {
         discoveryStore.snapshot.activeProcesses.filter { app in
-            editing || ApplicationAudioPreferences.identity(for: app).flatMap { preferences.entries[$0]?.isIgnored } != true
+            let key = ApplicationAudioPreferences.identity(for: app)
+            return editing || (key.flatMap { preferences.entries[$0]?.isIgnored } != true && key.map { !preferences.hiddenApplications.contains($0) } != false)
         }
     }
     private var deviceCount: Int { input ? inputs.count : visibleOutputs.count }
-    private var inactiveIgnored: [String] { editing ? preferences.entries.keys.sorted().filter { preferences.entries[$0]?.isIgnored == true && !activeIdentities.contains($0) } : [] }
+    private var inactiveSaved: [String] { preferences.entries.keys.filter { !activeIdentities.contains($0) }.sorted() }
     private var pageCapacity: Int { max(1, Int((availableHeight - 200) / 47) - overflowPenalty) }
-    private var pageCount: Int { max(1, (deviceCount + displayedApps.count + inactivePins.count + inactiveIgnored.count + (editing ? preferences.hiddenDevices.count : 0) + pageCapacity - 1) / pageCapacity) }
+    private var pageCount: Int { max(1, (deviceCount + displayedApps.count + (editing ? inactiveSaved.count : inactivePins.count) + pageCapacity - 1) / pageCapacity) }
     private func onPage(_ index: Int) -> Bool { index / pageCapacity == page }
+
+    private func editAppRow(identity: String, name: String, path: String?) -> some View {
+        let hidden = preferences.hiddenApplications.contains(identity)
+        let pinned = preferences.entries[identity]?.isPinned == true
+        return HStack(spacing: 10) {
+            SubmixAppIcon(path: path, size: 22).opacity(hidden ? 0.45 : 1)
+            Text(name).font(.system(size: 12, weight: .medium)).foregroundStyle(hidden ? MixerStyle.muted : .white)
+            Spacer()
+            if preferences.entries[identity]?.isIgnored == true { Button("Manage") { preferences.setIgnored(false, for: identity) }.controlSize(.small) }
+            Button { preferences.setPinned(!pinned, for: identity) } label: { Image(systemName: pinned ? "pin.fill" : "pin") }.accessibilityLabel(pinned ? "Unpin \(name)" : "Pin \(name)")
+            Button { preferences.setApplicationHidden(!hidden, identity: identity) } label: { Image(systemName: hidden ? "eye.slash" : "eye") }
+                .foregroundStyle(hidden ? Color.red.opacity(0.8) : MixerStyle.muted).accessibilityLabel(hidden ? "Show \(name)" : "Hide \(name)")
+        }.buttonStyle(.plain).padding(.horizontal, 5).frame(minHeight: 40)
+    }
 
     private var header: some View {
         HStack(alignment: .top, spacing: 8) {
@@ -147,11 +156,11 @@ struct MenuBarContentView: View {
     }
     private func sectionHeading(_ text: String) -> some View { Text(text).font(.system(size: 11, weight: .semibold)).foregroundStyle(MixerStyle.muted).padding(.top, 14).padding(.bottom, 6).padding(.horizontal, 5) }
     private func empty(_ text: String) -> some View { Text(text).font(.caption).foregroundStyle(MixerStyle.muted).padding(8) }
-    private var visibleOutputs: [AudioOutputDevice] { discoveryStore.snapshot.outputDevices.filter { !preferences.hiddenDevices.contains($0.id) } }
+    private var visibleOutputs: [AudioOutputDevice] { discoveryStore.snapshot.outputDevices.filter { editing || !preferences.hiddenDevices.contains($0.id) } }
     private var activeIdentities: Set<String> { Set(discoveryStore.snapshot.activeProcesses.compactMap(ApplicationAudioPreferences.identity(for:))) }
     private var inactivePins: [String] {
         let active = Set(discoveryStore.snapshot.activeProcesses.compactMap(ApplicationAudioPreferences.identity(for:)))
-        return preferences.entries.keys.filter { preferences.entries[$0]?.isPinned == true && preferences.entries[$0]?.isIgnored != true && !active.contains($0) }.sorted()
+        return preferences.entries.keys.filter { preferences.entries[$0]?.isPinned == true && preferences.entries[$0]?.isIgnored != true && !preferences.hiddenApplications.contains($0) && !active.contains($0) }.sorted()
     }
     private func selectInput(_ device: MixerInputDevice) {
         do { try CoreAudioPropertyReader.selectDefaultDevice(uid: device.id, input: true) }
@@ -206,6 +215,7 @@ private struct MixerOutputRow: View {
     let select: () -> Void
     @StateObject private var volume: DeviceVolumeControl
     @ObservedObject private var preferences = ApplicationAudioPreferences.shared
+    @State private var inspector = false
     @State private var previous: Double = 1
     init(device: AudioOutputDevice, editing: Bool, select: @escaping () -> Void) { self.device = device; self.editing = editing; self.select = select; _volume = StateObject(wrappedValue: DeviceVolumeControl(uid: device.id)) }
     private var software: Bool { volume.hardwareVolume == nil || preferences.forcedSoftwareUIDs.contains(device.id) }
@@ -213,7 +223,7 @@ private struct MixerOutputRow: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 3) {
             HStack(spacing: 8) {
-                Button(action: select) {
+                Button { if !editing { select() } } label: {
                     HStack(spacing: 8) {
                         Image(systemName: device.transport.symbolName).font(.system(size: 15)).frame(width: 30, height: 30).background(device.isDefault ? Color(red: 0.22, green: 0.33, blue: 0.61) : Color.white.opacity(0.08), in: RoundedRectangle(cornerRadius: 8))
                         VStack(alignment: .leading, spacing: 3) {
@@ -222,15 +232,23 @@ private struct MixerOutputRow: View {
                         }.frame(maxWidth: .infinity, alignment: .leading)
                     }
                 }.buttonStyle(.plain).accessibilityLabel("Use \(device.name) as macOS default output")
-                if editing { Button { preferences.setDeviceHidden(true, uid: device.id) } label: { Image(systemName: "eye.slash") }.buttonStyle(.plain) }
+                if editing {
+                    Button { preferences.setDeviceHidden(!preferences.hiddenDevices.contains(device.id), uid: device.id) } label: {
+                        Image(systemName: preferences.hiddenDevices.contains(device.id) ? "eye.slash" : "eye")
+                    }.buttonStyle(.plain).foregroundStyle(preferences.hiddenDevices.contains(device.id) ? Color.red.opacity(0.8) : MixerStyle.muted)
+                        .accessibilityLabel(preferences.hiddenDevices.contains(device.id) ? "Show \(device.name)" : "Hide \(device.name)")
+                    Button { inspector = true } label: { Image(systemName: "info.circle") }.buttonStyle(.plain).foregroundStyle(MixerStyle.muted).accessibilityLabel("Inspect \(device.name)")
+                }
                 else {
                     MixerFader(name: device.name, gain: gain, muted: gain == 0, setGain: { set($0) }, toggleMute: {
                         if gain > 0 { previous = gain; set(0) } else { set(previous) }
                     }).frame(width: 186)
                 }
-            }.frame(minHeight: 47)
+            }.frame(minHeight: editing ? 40 : 47)
+                .opacity(editing && preferences.hiddenDevices.contains(device.id) ? 0.5 : 1)
             if let error = volume.error { Text(error).font(.caption).foregroundStyle(.orange) }
         }.padding(.horizontal, 5).onAppear { volume.refresh() }
+        .sheet(isPresented: $inspector) { DeviceInspectorView(device: device, control: volume) { inspector = false } }
     }
     private func set(_ value: Double) { if software { preferences.setSoftwareVolume(value, uid: device.id) } else { volume.setHardwareVolume(value) } }
 }
@@ -294,7 +312,7 @@ private struct MixerSlider: View {
                 })
         }.frame(height: 20)
         .focusable().focused($focused)
-        .overlay { if focused { RoundedRectangle(cornerRadius: 5).stroke(MixerStyle.accent, lineWidth: 1).padding(-2) } }
+        .focusEffectDisabled()
         .onKeyPress(.leftArrow) { value = max(0, value - 0.01); return .handled }
         .onKeyPress(.rightArrow) { value = min(1, value + 0.01); return .handled }
         .accessibilityElement(children: .ignore).accessibilityLabel("Volume for \(name)")

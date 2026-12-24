@@ -2,7 +2,17 @@
 
 All notable changes to Submix are documented in this file. Versions follow the project phase roadmap and semantic versioning between milestones.
 
-## [Unreleased] — Submix 0.6.0 development, build 13
+## [Unreleased] — Submix 0.6.0 development, build 14
+
+### Hidden items and borderless controls
+
+- Keep hidden outputs visible as dimmed edit rows with reversible eye/crossed-eye buttons and inspector access.
+- Add persistent app visibility independent of ignore policy; hidden apps retain their audio control/routing intent.
+- Show saved apps with pin and eye controls in edit mode, including inactive hidden apps.
+- Remove the custom slider focus outline and disable mixer focus effects while preserving keyboard/accessibility adjustments.
+- Debug/Release builds and 44 tests passed; manual appearance/interaction acceptance remains pending.
+
+## Previous responsive panel increment — build 13
 
 ### Responsive panel
 
