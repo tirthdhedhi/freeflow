@@ -1,244 +1,282 @@
 import AppKit
+import CoreAudio
 import SwiftUI
+
+private enum MixerStyle {
+    static let background = Color(red: 0.15, green: 0.16, blue: 0.20)
+    static let muted = Color(red: 0.65, green: 0.67, blue: 0.73)
+    static let accent = Color(red: 0.54, green: 0.65, blue: 1)
+    static let line = Color.white.opacity(0.09)
+}
 
 struct MenuBarContentView: View {
     @ObservedObject private var preferences = ApplicationAudioPreferences.shared
-    @State private var showDevices = false
-    @State private var configureIdentity: String?
-    private let applicationInfo = ApplicationInfo.from()
     @ObservedObject var discoveryStore: AudioDiscoveryStore
     @ObservedObject var captureStore: AudioCaptureStore
+    @State private var input = false
+    @State private var editing = false
+    @State private var inputs: [MixerInputDevice] = []
+    @State private var error: String?
+    @AppStorage("showApplicationMeters") private var showMeters = true
 
     var body: some View {
         VStack(spacing: 0) {
-            header.padding(.horizontal, SubmixSpacing.outer).padding(.top, 14).padding(.bottom, 10)
-            discoveryStatus.padding(.horizontal, SubmixSpacing.outer).padding(.bottom, 10)
-            Divider()
-            profileSelector.padding(.horizontal, SubmixSpacing.outer).padding(.vertical, 10)
-            ScrollView(.vertical) {
-                VStack(spacing: SubmixSpacing.section) {
-                    activeApplicationsSection
-                    if !inactivePinnedIdentities.isEmpty {
-                        SubmixSection(title: "Pinned", count: inactivePinnedIdentities.count) {
-                            ForEach(inactivePinnedIdentities, id: \.self) { identity in
-                                if let entry = preferences.entries[identity] {
-                                    HStack(spacing: 10) {
-                                        SubmixAppIcon(path: entry.applicationPath, size: 30)
-                                        VStack(alignment: .leading, spacing: 3) {
-                                            Label(entry.name ?? identity, systemImage: "pin.fill").font(.headline)
-                                            Text("Ready when app opens").font(.caption).foregroundStyle(.secondary)
-                                        }
-                                        Spacer()
-                                        Button("Configure…") { configureIdentity = identity }
-                                    }.padding(12).freeFlowCard()
-                                }
+            header.padding(.bottom, 12)
+            Rectangle().fill(MixerStyle.line).frame(height: 1)
+            ScrollView {
+                VStack(alignment: .leading, spacing: 0) {
+                    sectionHeading(input ? "Input devices" : "Output devices")
+                    if input {
+                        ForEach(inputs) { device in MixerInputRow(device: device) { selectInput(device) } }
+                        if inputs.isEmpty { empty("No input devices found") }
+                        Text("Hardware input controls only. Submix does not capture microphone audio.").font(.system(size: 10)).foregroundStyle(MixerStyle.muted).padding(5)
+                    } else {
+                        ForEach(visibleOutputs) { device in
+                            MixerOutputRow(device: device, editing: editing) {
+                                do { try CoreAudioPropertyReader.selectDefaultDevice(uid: device.id, input: false) }
+                                catch { self.error = "Could not select output: \(error)" }
                             }
                         }
+                        if visibleOutputs.isEmpty { empty("No visible output devices") }
                     }
-                    outputDevicesSection
+                    Rectangle().fill(MixerStyle.line).frame(height: 1).padding(.top, 8)
+                    sectionHeading("Applications")
+                    ForEach(discoveryStore.snapshot.activeProcesses) { app in
+                        let key = ApplicationAudioPreferences.identity(for: app)
+                        let ignored = key.flatMap { preferences.entries[$0]?.isIgnored } == true
+                        if editing {
+                            HStack {
+                                Toggle(app.name, isOn: Binding(get: { !ignored }, set: { enabled in if let key { preferences.setIgnored(!enabled, for: key) } }))
+                                    .toggleStyle(.checkbox)
+                                Spacer()
+                                if let key { Button(preferences.entries[key]?.isPinned == true ? "Unpin" : "Pin") { preferences.setPinned(preferences.entries[key]?.isPinned != true, for: key) } }
+                            }.padding(8)
+                        } else if !ignored {
+                            MixerApplicationRow(application: app, store: captureStore, devices: discoveryStore.snapshot.outputDevices, showMeters: showMeters)
+                        }
+                    }
+                    ForEach(inactivePins, id: \.self) { key in
+                        if let entry = preferences.entries[key] {
+                            HStack {
+                                SubmixAppIcon(path: entry.applicationPath, size: 30)
+                                VStack(alignment: .leading, spacing: 3) { Text(entry.name ?? "Saved app").font(.system(size: 12, weight: .semibold)); Text("Ready when app opens").font(.system(size: 10)).foregroundStyle(MixerStyle.muted) }
+                                Spacer()
+                                SettingsLink { Image(systemName: "slider.horizontal.3") }.buttonStyle(.plain)
+                            }.padding(.vertical, 8).padding(.horizontal, 5)
+                        }
+                    }
+                    if discoveryStore.snapshot.activeProcesses.isEmpty && inactivePins.isEmpty { empty("Apps appear automatically when they play audio") }
+                    if editing {
+                        Text("Checked apps are managed by Submix. Unchecking restores normal macOS audio.").font(.system(size: 10)).foregroundStyle(MixerStyle.muted).padding(5)
+                        ForEach(preferences.entries.keys.sorted().filter { preferences.entries[$0]?.isIgnored == true && !activeIdentities.contains($0) }, id: \.self) { key in
+                            Toggle(preferences.entries[key]?.name ?? key, isOn: Binding(get: { false }, set: { if $0 { preferences.setIgnored(false, for: key) } })).toggleStyle(.checkbox).padding(5)
+                        }
+                        ForEach(preferences.hiddenDevices.sorted(), id: \.self) { uid in
+                            Button("Restore \(discoveryStore.snapshot.outputDevices.first { $0.id == uid }?.name ?? "hidden output")") { preferences.setDeviceHidden(false, uid: uid) }.padding(5)
+                        }
+                    }
+                    if let error { Text(error).font(.caption).foregroundStyle(.orange).padding(5) }
+                    if case let .failed(message) = discoveryStore.state {
+                        HStack { Text(message).font(.caption); Button("Retry") { discoveryStore.refresh() } }.foregroundStyle(.orange).padding(5)
+                    }
                 }
-                .padding(SubmixSpacing.outer)
-            }
-            .scrollBounceBehavior(.basedOnSize)
-            Divider()
-            footer.padding(.horizontal, SubmixSpacing.outer).padding(.vertical, 10)
+            }.scrollBounceBehavior(.basedOnSize)
+            Rectangle().fill(MixerStyle.line).frame(height: 1).padding(.top, 8)
+            HStack { Spacer(); Button("Quit") { NSApp.terminate(nil) }.buttonStyle(.plain).font(.system(size: 11)).foregroundStyle(MixerStyle.muted) }.padding(.top, 10).padding(.trailing, 10)
         }
-        .tint(.blue)
-        .frame(width: SubmixPanelMetrics.width)
-        .frame(maxHeight: .infinity)
-        .background(SubmixColor.panelBackground)
-        .sheet(isPresented: $showDevices) {
-            VStack(alignment: .leading) {
-                HStack { Text("Output Devices").font(.title2.weight(.semibold)); Spacer(); Button("Done") { showDevices = false }.keyboardShortcut(.cancelAction) }.padding(20)
-                DeviceSettingsPane(devices: discoveryStore.snapshot.outputDevices)
-            }.frame(width: 580, height: 620)
-        }
-        .sheet(isPresented: Binding(get: { configureIdentity != nil }, set: { if !$0 { configureIdentity = nil } })) {
-            VStack {
-                if let identity = configureIdentity { SavedApplicationSettingsRow(identity: identity, outputDevices: discoveryStore.snapshot.outputDevices) }
-                HStack { Spacer(); Button("Done") { configureIdentity = nil }.keyboardShortcut(.defaultAction) }
-            }.padding(24).frame(width: 470)
-        }
+        .padding(12).frame(width: SubmixPanelMetrics.width).frame(maxHeight: .infinity)
+        .background(LinearGradient(colors: [Color(red: 0.18, green: 0.19, blue: 0.24), MixerStyle.background], startPoint: .topLeading, endPoint: .bottomTrailing))
+        .foregroundStyle(Color(red: 0.95, green: 0.95, blue: 0.98)).tint(MixerStyle.accent)
+        .preferredColorScheme(.dark)
         .task {
-            captureStore.reconcile(snapshot: discoveryStore.snapshot)
-        }
-        .onChange(of: discoveryStore.snapshot) { _, snapshot in
-            captureStore.reconcile(snapshot: snapshot)
+            while !Task.isCancelled {
+                inputs = (try? CoreAudioPropertyReader.mixerInputs()) ?? []
+                do { try await Task.sleep(for: .seconds(2)) } catch { break }
+            }
         }
     }
-
     private var header: some View {
-        HStack(spacing: 10) {
-            Image(systemName: "waveform.circle.fill")
-                .font(.system(size: 28))
-                .symbolRenderingMode(.hierarchical)
-                .foregroundStyle(Color.accentColor)
-                .accessibilityHidden(true)
-            VStack(alignment: .leading, spacing: 1) {
-                Text(applicationInfo.name)
-                    .font(SubmixTypography.applicationTitle)
-                    .foregroundStyle(SubmixColor.primaryText)
-                Text("Your audio. Your freedom.")
-                    .font(SubmixTypography.secondary)
-                    .foregroundStyle(SubmixColor.secondaryText)
-            }
-            Spacer()
-            Text("v\(applicationInfo.version)")
-                .font(SubmixTypography.secondary.monospacedDigit())
-                .foregroundStyle(SubmixColor.tertiaryText)
-                .accessibilityLabel("Version \(applicationInfo.version)")
-        }
+        HStack(alignment: .top, spacing: 8) {
+            HStack(spacing: 2) {
+                segment("speaker.wave.2", selected: !input) { input = false }
+                segment("mic", selected: input) { input = true }
+            }.padding(2).background(Color.black.opacity(0.20), in: RoundedRectangle(cornerRadius: 8))
+            VStack(spacing: 5) {
+                Text("Submix").font(.system(size: 13, weight: .bold))
+                ViewThatFits(in: .horizontal) {
+                    HStack(spacing: 8) { defaultOutput; defaultInput }
+                    VStack(spacing: 3) { defaultOutput; defaultInput }
+                }.font(.system(size: 10)).foregroundStyle(MixerStyle.muted)
+            }.frame(maxWidth: .infinity)
+            Button { editing.toggle() } label: { Image(systemName: editing ? "checkmark" : "pencil").frame(width: 25, height: 25) }.buttonStyle(.plain).foregroundStyle(editing ? MixerStyle.accent : MixerStyle.muted).accessibilityLabel(editing ? "Done editing" : "Edit visible applications")
+            SettingsLink { Image(systemName: "gearshape").frame(width: 25, height: 25) }.buttonStyle(.plain).foregroundStyle(MixerStyle.muted).accessibilityLabel("Open Submix settings")
+        }.padding(.horizontal, 3)
     }
-
-    private var inactivePinnedIdentities: [String] {
+    private var defaultOutput: some View { Label(discoveryStore.snapshot.outputDevices.first { $0.isDefault }?.name ?? "No default output", systemImage: "speaker.wave.2").lineLimit(1) }
+    private var defaultInput: some View { Label(inputs.first { $0.isDefault }?.name ?? "No default input", systemImage: "mic").lineLimit(1) }
+    private func segment(_ symbol: String, selected: Bool, action: @escaping () -> Void) -> some View {
+        Button(action: action) { Image(systemName: symbol).frame(width: 29, height: 25).background(selected ? Color.white.opacity(0.15) : .clear, in: RoundedRectangle(cornerRadius: 6)) }.buttonStyle(.plain).accessibilityLabel(symbol == "mic" ? "Inputs" : "Outputs").accessibilityValue(selected ? "Selected" : "")
+    }
+    private func sectionHeading(_ text: String) -> some View { Text(text).font(.system(size: 11, weight: .semibold)).foregroundStyle(MixerStyle.muted).padding(.top, 14).padding(.bottom, 6).padding(.horizontal, 5) }
+    private func empty(_ text: String) -> some View { Text(text).font(.caption).foregroundStyle(MixerStyle.muted).padding(8) }
+    private var visibleOutputs: [AudioOutputDevice] { discoveryStore.snapshot.outputDevices.filter { !preferences.hiddenDevices.contains($0.id) } }
+    private var activeIdentities: Set<String> { Set(discoveryStore.snapshot.activeProcesses.compactMap(ApplicationAudioPreferences.identity(for:))) }
+    private var inactivePins: [String] {
         let active = Set(discoveryStore.snapshot.activeProcesses.compactMap(ApplicationAudioPreferences.identity(for:)))
-        return preferences.entries.keys.filter {
-            preferences.entries[$0]?.isPinned == true && !active.contains($0)
-        }.sorted()
+        return preferences.entries.keys.filter { preferences.entries[$0]?.isPinned == true && preferences.entries[$0]?.isIgnored != true && !active.contains($0) }.sorted()
     }
-
-    private var discoveryStatus: some View {
-        HStack(spacing: SubmixSpacing.row) {
-            statusIndicator
-            Text(statusTitle)
-                .font(SubmixTypography.primaryRow)
-                .foregroundStyle(statusColor)
-                .lineLimit(2)
-            Spacer()
-            Button { discoveryStore.refresh() } label: {
-                Label("Refresh", systemImage: "arrow.clockwise")
-            }
-            .buttonStyle(.bordered).controlSize(.small)
-            .help("Refresh audio discovery")
-            .accessibilityLabel("Refresh audio discovery")
-            .keyboardShortcut("r", modifiers: .command)
-        }
+    private func selectInput(_ device: MixerInputDevice) {
+        do { try CoreAudioPropertyReader.selectDefaultDevice(uid: device.id, input: true) }
+        catch { self.error = "Could not select input: \(error)" }
     }
+}
 
-    @ViewBuilder private var statusIndicator: some View {
-        switch discoveryStore.state {
-        case .loading:
-            ProgressView().controlSize(.small)
-                .accessibilityLabel("Discovering audio devices and applications")
-        case .ready:
-            Circle().fill(hasCaptureIssues || discoveryStore.snapshot.outputDevices.isEmpty ? Color.orange : SubmixColor.success).frame(width: 8, height: 8).accessibilityHidden(true)
-        case .failed:
-            Image(systemName: "exclamationmark.triangle.fill")
-                .foregroundStyle(SubmixColor.error).accessibilityHidden(true)
-        }
-    }
-
-    private var statusTitle: String {
-        switch discoveryStore.state {
-        case .loading: "Discovering audio…"
-        case .ready:
-            if hasCaptureIssues { "Discovery: issues detected" }
-            else if discoveryStore.snapshot.outputDevices.isEmpty { "No output devices found" }
-            else if discoveryStore.snapshot.activeProcesses.isEmpty { "No active applications" }
-            else { "Discovery: \(discoveryStore.snapshot.activeProcesses.count) applications" }
-        case let .failed(message): message
-        }
-    }
-
-    private var hasCaptureIssues: Bool {
-        captureStore.states.values.contains { if case .failed = $0 { return true }; return false }
-    }
-
-    private var statusColor: Color {
-        switch discoveryStore.state {
-        case .loading: SubmixColor.secondaryText
-        case .ready: hasCaptureIssues || discoveryStore.snapshot.outputDevices.isEmpty ? .orange : SubmixColor.success
-        case .failed: SubmixColor.error
-        }
-    }
-
-    private var profileSelector: some View {
-        HStack {
-            Text("Profile:").font(.callout)
-            Picker("Profile", selection: Binding(get: { preferences.activeProfileName ?? "" }, set: { name in
-                if !name.isEmpty { preferences.applyProfile(named: name) }
-            })) {
-                Text("Custom").tag("")
-                ForEach(preferences.profiles.keys.sorted(), id: \.self) { Text($0).tag($0) }
-            }.labelsHidden().frame(maxWidth: 200)
-            Spacer()
-        }
-    }
-
-    private var outputDevicesSection: some View {
-        SubmixSection(title: "Output Devices", count: discoveryStore.snapshot.outputDevices.count) {
-            if discoveryStore.snapshot.outputDevices.isEmpty {
-                emptyState(icon: "speaker.slash", title: "No output devices found", detail: "Connect an audio output, then refresh.")
-            } else {
-                ForEach(discoveryStore.snapshot.outputDevices.filter { !preferences.hiddenDevices.contains($0.id) }.sorted {
-                    let first = preferences.favoriteDevices.contains($0.id)
-                    let second = preferences.favoriteDevices.contains($1.id)
-                    return first != second ? first : $0.name.localizedStandardCompare($1.name) == .orderedAscending
-                }) { device in
-                    AudioDeviceRow(device: device)
-                    Divider()
+private struct MixerApplicationRow: View {
+    let application: AudioProcess
+    @ObservedObject var store: AudioCaptureStore
+    let devices: [AudioOutputDevice]
+    let showMeters: Bool
+    private var controls: ApplicationAudioControls { store.controls(for: application.processID) }
+    var body: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            HStack(spacing: 6) {
+                if showMeters {
+                    VStack(spacing: 2) { ForEach(0..<6) { index in Rectangle().fill(peak > Double(5 - index) / 6 ? Color(red: 0.46, green: 0.76, blue: 0.63) : Color.white.opacity(0.16)).frame(width: 4, height: 2) } }.accessibilityLabel("Signal level")
                 }
-                Button("Manage Output Devices…") { showDevices = true }.buttonStyle(.borderless).font(.caption)
-            }
-        }
-    }
-
-    private var activeApplicationsSection: some View {
-        SubmixSection(title: "Applications", count: discoveryStore.snapshot.activeProcesses.count) {
-            if discoveryStore.snapshot.activeProcesses.isEmpty {
-                emptyState(icon: "waveform.slash", title: "No active audio", detail: "Applications appear here while producing sound.")
-            } else {
-                ForEach(discoveryStore.snapshot.activeProcesses) { application in
-                    let controls = captureStore.controls(for: application.processID)
-                    AudioApplicationRow(
-                        application: application,
-                        isProducingAudio: application.isProducingAudio,
-                        isIgnored: ApplicationAudioPreferences.identity(for: application).flatMap { preferences.entries[$0]?.isIgnored } == true,
-                        isCaptured: captureStore.isManaging(application.processID),
-                        captureState: captureStore.state(for: application.processID),
-                        gain: controls.gain,
-                        isMuted: controls.isMuted,
-                        outputDevices: discoveryStore.snapshot.outputDevices,
-                        routePreference: controls.routePreference,
-                        activeOutputDeviceUID: controls.activeOutputDeviceUID,
-                        setGain: { captureStore.setGain($0, for: application.processID) },
-                        toggleMute: { captureStore.toggleMute(for: application.processID) },
-                        setRoutePreference: { captureStore.setRoutePreference($0, for: application) },
-                        retry: { captureStore.retry(process: application) }
-                    )
-
+                if let path = application.applicationURL?.path { SubmixAppIcon(path: path, size: 30) }
+                else {
+                    Text(String(application.name.prefix(1))).font(.system(size: 14, weight: .semibold))
+                        .frame(width: 30, height: 30)
+                        .background(Color(hue: Double(application.name.utf8.reduce(0) { $0 + Int($1) } % 360) / 360, saturation: 0.4, brightness: 0.55), in: RoundedRectangle(cornerRadius: 8))
+                        .accessibilityHidden(true)
                 }
+                VStack(alignment: .leading, spacing: 3) {
+                    Text(application.name).font(.system(size: 12, weight: .semibold)).lineLimit(1)
+                    Text(routeName).font(.system(size: 10)).foregroundStyle(MixerStyle.muted).lineLimit(1)
+                }.frame(maxWidth: .infinity, alignment: .leading)
+                MixerFader(name: application.name, gain: controls.gain, muted: controls.isMuted, setGain: { if controls.isMuted { store.toggleMute(for: application.processID) }; store.setGain($0, for: application.processID) }, toggleMute: { store.toggleMute(for: application.processID) }).frame(width: 168)
+                AudioRouteControl(name: application.name, preference: controls.routePreference, devices: devices, compactMultipleButton: true) { store.setRoutePreference($0, for: application) }.buttonStyle(.plain).frame(width: 28)
+            }.frame(minHeight: 47)
+            if case let .failed(failure) = store.state(for: application.processID) {
+                HStack { Text(failure.description).font(.system(size: 10)); Spacer(); Button("Retry") { store.retry(process: application) } }.foregroundStyle(.orange)
             }
+        }.padding(.horizontal, 5)
+    }
+    private var peak: Double { if application.isProducingAudio, case let .running(stats) = store.state(for: application.processID) { return stats.peak }; return 0 }
+    private var routeName: String {
+        switch controls.routePreference {
+        case .systemDefault: return devices.first { $0.isDefault }?.name ?? "System Default"
+        case let .device(uid): return devices.first { $0.id == controls.activeOutputDeviceUID }?.name ?? devices.first { $0.id == uid }?.name ?? "Output unavailable"
+        case let .devices(uids): return "\(uids.count) outputs"
         }
     }
+}
 
-    private func emptyState(icon: String, title: String, detail: String) -> some View {
-        HStack(spacing: SubmixSpacing.row) {
-            SubmixIconContainer {
-                Image(systemName: icon).foregroundStyle(SubmixColor.secondaryText)
-            }
-            VStack(alignment: .leading, spacing: 2) {
-                Text(title).font(SubmixTypography.primaryRow).foregroundStyle(SubmixColor.primaryText)
-                Text(detail).font(SubmixTypography.secondary).foregroundStyle(SubmixColor.secondaryText)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-        }
-        .accessibilityElement(children: .combine)
+private struct MixerOutputRow: View {
+    let device: AudioOutputDevice
+    let editing: Bool
+    let select: () -> Void
+    @StateObject private var volume: DeviceVolumeControl
+    @ObservedObject private var preferences = ApplicationAudioPreferences.shared
+    @State private var previous: Double = 1
+    init(device: AudioOutputDevice, editing: Bool, select: @escaping () -> Void) { self.device = device; self.editing = editing; self.select = select; _volume = StateObject(wrappedValue: DeviceVolumeControl(uid: device.id)) }
+    private var software: Bool { volume.hardwareVolume == nil || preferences.forcedSoftwareUIDs.contains(device.id) }
+    private var gain: Double { software ? preferences.softwareVolumes[device.id] ?? 1 : Double(volume.hardwareVolume ?? 1) }
+    var body: some View {
+        VStack(alignment: .leading, spacing: 3) {
+            HStack(spacing: 8) {
+                Button(action: select) {
+                    HStack(spacing: 8) {
+                        Image(systemName: device.transport.symbolName).font(.system(size: 15)).frame(width: 30, height: 30).background(device.isDefault ? Color(red: 0.22, green: 0.33, blue: 0.61) : Color.white.opacity(0.08), in: RoundedRectangle(cornerRadius: 8))
+                        VStack(alignment: .leading, spacing: 3) {
+                            Text(device.name).font(.system(size: 12, weight: .semibold)).lineLimit(1)
+                            Text(device.isDefault ? "Default output" : device.transport.rawValue).font(.system(size: 10)).foregroundStyle(MixerStyle.muted)
+                        }.frame(maxWidth: .infinity, alignment: .leading)
+                    }
+                }.buttonStyle(.plain).accessibilityLabel("Use \(device.name) as macOS default output")
+                if editing { Button { preferences.setDeviceHidden(true, uid: device.id) } label: { Image(systemName: "eye.slash") }.buttonStyle(.plain) }
+                else {
+                    MixerFader(name: device.name, gain: gain, muted: gain == 0, setGain: { set($0) }, toggleMute: {
+                        if gain > 0 { previous = gain; set(0) } else { set(previous) }
+                    }).frame(width: 186)
+                }
+            }.frame(minHeight: 47)
+            if let error = volume.error { Text(error).font(.caption).foregroundStyle(.orange) }
+        }.padding(.horizontal, 5).onAppear { volume.refresh() }
     }
+    private func set(_ value: Double) { if software { preferences.setSoftwareVolume(value, uid: device.id) } else { volume.setHardwareVolume(value) } }
+}
 
-    private var footer: some View {
-        HStack(spacing: SubmixSpacing.row) {
-            SettingsLink {
-                Label("Settings", systemImage: "gearshape").frame(maxWidth: .infinity)
-            }
-            .buttonStyle(.bordered).controlSize(.small)
-            .accessibilityLabel("Open Submix settings")
-            Button { NSApplication.shared.terminate(nil) } label: {
-                Label("Quit Submix", systemImage: "power").frame(maxWidth: .infinity)
-            }
-            .buttonStyle(.bordered).controlSize(.small)
-            .keyboardShortcut("q").accessibilityLabel("Quit Submix")
+private struct MixerFader: View {
+    let name: String
+    let gain: Double
+    let muted: Bool
+    let setGain: (Double) -> Void
+    let toggleMute: () -> Void
+    var body: some View {
+        HStack(spacing: 5) {
+            Button(action: toggleMute) { Image(systemName: muted ? "speaker.slash" : "speaker.wave.2").font(.system(size: 12)).frame(width: 20) }.buttonStyle(.plain).foregroundStyle(MixerStyle.muted).accessibilityLabel("\(muted ? "Unmute" : "Mute") \(name)")
+            MixerSlider(value: Binding(get: { muted ? 0 : gain }, set: { setGain($0) }), name: name)
+            Text("\(Int((muted ? 0 : gain) * 100))%").font(.system(size: 11).monospacedDigit()).foregroundStyle(Color(red: 0.78, green: 0.79, blue: 0.84)).frame(width: 32, alignment: .trailing)
         }
-        .frame(height: SubmixPanelMetrics.footerControlHeight)
+    }
+}
+
+private struct MixerInputRow: View {
+    let device: MixerInputDevice
+    let select: () -> Void
+    @State private var volume: Float32?
+    @State private var error: String?
+    var body: some View {
+        VStack(alignment: .leading) {
+            HStack {
+                Button(action: select) {
+                    HStack { Image(systemName: "mic").frame(width: 30, height: 30).background(Color.white.opacity(0.08), in: RoundedRectangle(cornerRadius: 8)); VStack(alignment: .leading) { Text(device.name).font(.system(size: 12, weight: .semibold)); Text(device.isDefault ? "Default input" : "Input device").font(.system(size: 10)).foregroundStyle(MixerStyle.muted) } }
+                }.buttonStyle(.plain)
+                Spacer()
+                if let volume {
+                    MixerFader(name: device.name, gain: Double(volume), muted: volume == 0, setGain: { set($0) }, toggleMute: { set(volume > 0 ? 0 : 1) }).frame(width: 186)
+                } else { Text("Level unavailable").font(.caption).foregroundStyle(MixerStyle.muted) }
+            }.frame(minHeight: 47)
+            if let error { Text(error).font(.caption).foregroundStyle(.orange) }
+        }.padding(5).onAppear { volume = try? CoreAudioPropertyReader.deviceVolume(uid: device.id, scope: kAudioDevicePropertyScopeInput) }
+    }
+    private func set(_ value: Double) {
+        do { volume = try CoreAudioPropertyReader.deviceVolume(uid: device.id, scope: kAudioDevicePropertyScopeInput, newValue: Float32(value)) }
+        catch { self.error = "Input level change failed: \(error)" }
+    }
+}
+
+private struct MixerSlider: View {
+    @Binding var value: Double
+    let name: String
+    @FocusState private var focused: Bool
+    var body: some View {
+        GeometryReader { geometry in
+            let width = max(1, geometry.size.width - 11)
+            ZStack(alignment: .leading) {
+                Capsule().fill(Color.white.opacity(0.20)).frame(height: 4)
+                Capsule().fill(MixerStyle.accent).frame(width: max(0, min(1, value)) * width + 5.5, height: 4)
+                Circle().fill(Color(red: 0.95, green: 0.96, blue: 1)).frame(width: 11, height: 11)
+                    .shadow(color: .black.opacity(0.35), radius: 2, y: 1).offset(x: max(0, min(1, value)) * width)
+            }.frame(height: 20).contentShape(Rectangle())
+                .gesture(DragGesture(minimumDistance: 0).onChanged { event in
+                    focused = true
+                    value = min(max((event.location.x - 5.5) / width, 0), 1)
+                })
+        }.frame(height: 20)
+        .focusable().focused($focused)
+        .overlay { if focused { RoundedRectangle(cornerRadius: 5).stroke(MixerStyle.accent, lineWidth: 1).padding(-2) } }
+        .onKeyPress(.leftArrow) { value = max(0, value - 0.01); return .handled }
+        .onKeyPress(.rightArrow) { value = min(1, value + 0.01); return .handled }
+        .accessibilityElement(children: .ignore).accessibilityLabel("Volume for \(name)")
+        .accessibilityValue("\(Int(value * 100)) percent")
+        .accessibilityAdjustableAction { direction in
+            switch direction {
+            case .increment: value = min(1, value + 0.01)
+            case .decrement: value = max(0, value - 0.01)
+            @unknown default: break
+            }
+        }
     }
 }

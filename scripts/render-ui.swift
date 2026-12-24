@@ -35,6 +35,23 @@ struct UIRenderer {
             try bitmap.representation(using: .png, properties: [:])!.write(to: directory.appendingPathComponent(name + ".png"))
             window.close()
         }
+        let fixtureOutputs = [
+            AudioOutputDevice(id: "layout-speakers", name: "MacBook Pro Speakers", transport: .builtIn, channelCount: 2, nominalSampleRate: 48000, isDefault: true),
+            AudioOutputDevice(id: "layout-airpods", name: "AirPods Pro", transport: .bluetooth, channelCount: 2, nominalSampleRate: 48000, isDefault: false),
+            AudioOutputDevice(id: "layout-display", name: "Studio Display", transport: .displayPort, channelCount: 2, nominalSampleRate: 48000, isDefault: false),
+            AudioOutputDevice(id: "layout-loopback", name: "Loopback 2ch", transport: .virtual, channelCount: 2, nominalSampleRate: 48000, isDefault: false)]
+        let fixtureApps = ["Spotify", "Arc", "Logic Pro", "Google Meet"].enumerated().map { index, name in
+            AudioProcess(id: "layout-\(index)", audioObjectID: UInt32(index + 1), processID: Int32(index + 100), bundleIdentifier: "layout.\(index)", name: name, applicationURL: nil, isProducingAudio: false)
+        }
+        let fixture = AudioDiscoverySnapshot(outputDevices: fixtureOutputs, activeProcesses: fixtureApps)
+        let fixtureService = MixerLayoutDiscovery(snapshot: fixture)
+        let fixtureDiscovery = AudioDiscoveryStore(service: fixtureService)
+        fixtureDiscovery.start()
+        let fixtureDefaults = UserDefaults(suiteName: "dev.submix.layout.\(UUID().uuidString)")!
+        let fixtureCapture = AudioCaptureStore(preferences: ApplicationAudioPreferences(defaults: fixtureDefaults))
+        fixtureCapture.reconcile(snapshot: fixture)
+        for (index, level) in [0.68, 0.42, 0.81, 0.56].enumerated() { fixtureCapture.setGain(level, for: Int32(index + 100)) }
+        try render(MenuBarContentView(discoveryStore: fixtureDiscovery, captureStore: fixtureCapture), name: "compact-mixer", width: 468, height: 564)
         for page in SettingsPage.allCases {
             try render(SettingsView(initialPage: page), name: "settings-\(page.id)", width: 840, height: 650)
         }
@@ -62,4 +79,14 @@ struct UIRenderer {
         try render(SettingsView(initialPage: .general), name: "settings-general-light", width: 840, height: 650, dark: false)
         print(directory.path)
     }
+}
+
+@MainActor
+private final class MixerLayoutDiscovery: AudioDiscoveryProviding {
+    var onChange: ((AudioDiscoverySnapshot) -> Void)?
+    let snapshot: AudioDiscoverySnapshot
+    init(snapshot: AudioDiscoverySnapshot) { self.snapshot = snapshot }
+    func start() throws { onChange?(snapshot) }
+    func refresh() throws { onChange?(snapshot) }
+    func stop() {}
 }

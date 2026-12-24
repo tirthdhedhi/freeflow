@@ -4,9 +4,9 @@ enum PanelSizing {
     static let minimumHeight: CGFloat = 292
 
     static func idealHeight(deviceCount: Int, applicationCount: Int) -> CGFloat {
-        let fixedRegions: CGFloat = 226
+        let fixedRegions: CGFloat = 126
         let deviceSection = sectionHeight(rowCount: deviceCount, emptyHeight: 46)
-        let applicationSection = sectionHeight(rowCount: applicationCount, emptyHeight: 64, rowHeight: 180)
+        let applicationSection = sectionHeight(rowCount: applicationCount, emptyHeight: 64, rowHeight: 47)
         return max(minimumHeight, fixedRegions + deviceSection + applicationSection)
     }
 
@@ -22,10 +22,10 @@ enum PanelSizing {
         )
     }
 
-    private static func sectionHeight(rowCount: Int, emptyHeight: CGFloat, rowHeight: CGFloat = 48) -> CGFloat {
-        let headingAndPadding: CGFloat = 43
+    private static func sectionHeight(rowCount: Int, emptyHeight: CGFloat, rowHeight: CGFloat = 47) -> CGFloat {
+        let headingAndPadding: CGFloat = 31
         guard rowCount > 0 else { return headingAndPadding + emptyHeight }
         let visibleRows = CGFloat(rowCount)
-        return headingAndPadding + visibleRows * rowHeight + max(visibleRows - 1, 0) * 8
+        return headingAndPadding + visibleRows * rowHeight
     }
 }

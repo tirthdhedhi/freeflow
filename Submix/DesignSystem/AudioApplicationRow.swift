@@ -143,15 +143,21 @@ struct AudioRouteControl: View {
     @State private var showing = false
     var body: some View {
         Button { showing = true } label: {
-            if compactMultipleButton { Image(systemName: "square.on.square").frame(width: 16, height: 16) }
+            if compactMultipleButton {
+                HStack(spacing: 2) { Image(systemName: routeSymbol).font(.system(size: 12)); Image(systemName: "chevron.down").font(.system(size: 7)) }
+            }
             else { HStack { Text(title).lineLimit(1); Spacer(minLength: 5); Image(systemName: "chevron.up.chevron.down").font(.caption2) } }
         }.controlSize(.small)
         .accessibilityLabel(compactMultipleButton ? "Multiple outputs for \(name)" : "Output for \(name), \(title)")
         .popover(isPresented: $showing) {
-            AudioRoutingPopover(name: name, preference: preference, devices: devices, multiple: compactMultipleButton) {
+            AudioRoutingPopover(name: name, preference: preference, devices: devices, multiple: false) {
                 apply($0); showing = false
             } cancel: { showing = false }
         }
+    }
+    private var routeSymbol: String {
+        let destination = AudioRouteResolver.outputDevice(for: preference, in: devices)
+        return destination?.transport.symbolName ?? "speaker.wave.2"
     }
     private var title: String {
         switch preference {

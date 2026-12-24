@@ -85,12 +85,16 @@ enum CoreAudioDiscoveryError: Error, Equatable {
 
 extension CoreAudioPropertyReader {
     static func outputVolume(uid: String, newValue: Float32? = nil) throws -> Float32? {
+        try deviceVolume(uid: uid, scope: kAudioDevicePropertyScopeOutput, newValue: newValue)
+    }
+
+    static func deviceVolume(uid: String, scope: AudioObjectPropertyScope, newValue: Float32? = nil) throws -> Float32? {
         let devices: [AudioObjectID] = try array(objectID: AudioObjectID(kAudioObjectSystemObject), selector: kAudioHardwarePropertyDevices)
         guard let device = devices.first(where: {
             (try? string(objectID: $0, selector: kAudioDevicePropertyDeviceUID)) == uid
         }) else { return nil }
         var address = AudioObjectPropertyAddress(mSelector: kAudioDevicePropertyVolumeScalar,
-            mScope: kAudioDevicePropertyScopeOutput, mElement: kAudioObjectPropertyElementMain)
+            mScope: scope, mElement: kAudioObjectPropertyElementMain)
         guard AudioObjectHasProperty(device, &address) else { return nil }
         var settable = DarwinBoolean(false)
         let status = AudioObjectIsPropertySettable(device, &address, &settable)
@@ -106,5 +110,35 @@ extension CoreAudioPropertyReader {
             guard writeStatus == noErr else { throw CoreAudioDiscoveryError.propertyRead(writeStatus) }
         }
         return value
+    }
+}
+
+struct MixerInputDevice: Identifiable {
+    let id: String
+    let name: String
+    let isDefault: Bool
+}
+
+extension CoreAudioPropertyReader {
+    static func mixerInputs() throws -> [MixerInputDevice] {
+        let devices: [AudioObjectID] = try array(objectID: AudioObjectID(kAudioObjectSystemObject), selector: kAudioHardwarePropertyDevices)
+        let current: AudioObjectID = (try? value(objectID: AudioObjectID(kAudioObjectSystemObject), as: AudioObjectID.self, selector: kAudioHardwarePropertyDefaultInputDevice)) ?? 0
+        return devices.compactMap { device in
+            let streams: [AudioObjectID] = (try? array(objectID: device, selector: kAudioDevicePropertyStreams, scope: kAudioDevicePropertyScopeInput)) ?? []
+            guard !streams.isEmpty,
+                  let uid = try? string(objectID: device, selector: kAudioDevicePropertyDeviceUID),
+                  !uid.hasPrefix("dev.tirthdhedhi.submix.capture."),
+                  let name = try? string(objectID: device, selector: kAudioObjectPropertyName) else { return nil }
+            return MixerInputDevice(id: uid, name: name, isDefault: device == current)
+        }.sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
+    }
+
+    static func selectDefaultDevice(uid: String, input: Bool) throws {
+        let devices: [AudioObjectID] = try array(objectID: AudioObjectID(kAudioObjectSystemObject), selector: kAudioHardwarePropertyDevices)
+        guard let device = devices.first(where: { (try? string(objectID: $0, selector: kAudioDevicePropertyDeviceUID)) == uid }) else { throw CoreAudioDiscoveryError.propertyRead(kAudioHardwareBadDeviceError) }
+        var address = AudioObjectPropertyAddress(mSelector: input ? kAudioHardwarePropertyDefaultInputDevice : kAudioHardwarePropertyDefaultOutputDevice, mScope: kAudioObjectPropertyScopeGlobal, mElement: kAudioObjectPropertyElementMain)
+        var selected = device
+        let status = AudioObjectSetPropertyData(AudioObjectID(kAudioObjectSystemObject), &address, 0, nil, UInt32(MemoryLayout<AudioObjectID>.size), &selected)
+        guard status == noErr else { throw CoreAudioDiscoveryError.propertyRead(status) }
     }
 }

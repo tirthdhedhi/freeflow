@@ -1,8 +1,29 @@
 import Testing
+import CoreAudio
+import Foundation
 @testable import Submix
 
 @MainActor
 struct AudioDiscoveryStoreTests {
+    @Test func inputMetadataUsesStableNonemptyIdentities() throws {
+        let inputs = try CoreAudioPropertyReader.mixerInputs()
+        #expect(Set(inputs.map(\.id)).count == inputs.count)
+        #expect(inputs.allSatisfy { !$0.id.isEmpty && !$0.name.isEmpty })
+    }
+
+    @Test(arguments: [false, true]) func invalidDefaultSelectionPreservesSystemDevice(input: Bool) throws {
+        let selector = input ? kAudioHardwarePropertyDefaultInputDevice : kAudioHardwarePropertyDefaultOutputDevice
+        let before: AudioObjectID = try CoreAudioPropertyReader.value(objectID: AudioObjectID(kAudioObjectSystemObject), as: AudioObjectID.self, selector: selector)
+        do {
+            try CoreAudioPropertyReader.selectDefaultDevice(uid: "missing-\(UUID().uuidString)", input: input)
+            Issue.record("Expected missing device to be rejected")
+        } catch let error as CoreAudioDiscoveryError {
+            #expect(error == .propertyRead(kAudioHardwareBadDeviceError))
+        }
+        let after: AudioObjectID = try CoreAudioPropertyReader.value(objectID: AudioObjectID(kAudioObjectSystemObject), as: AudioObjectID.self, selector: selector)
+        #expect(before == after)
+    }
+
     @Test func clockEstimateRejectsDiscontinuitiesAndReportsRateOffset() {
         let ppm = AudioClockRateEstimate.partsPerMillion(sampleDelta: 48004.8, elapsedSeconds: 1, nominalRate: 48000)!
         #expect(abs(ppm - 100) < 0.001)

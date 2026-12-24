@@ -2,7 +2,17 @@
 
 All notable changes to Submix are documented in this file. Versions follow the project phase roadmap and semantic versioning between milestones.
 
-## [Unreleased] — Submix 0.6.0 development, build 11
+## [Unreleased] — Submix 0.6.0 development, build 12
+
+### Compact mixer UI
+
+- Implement the user-provided Submix preview as a native 468-point dark mixer with output/input tabs, current device summaries, compact device/app rows, periwinkle faders, live meters, routing popovers, and edit controls.
+- Connect output selection to the macOS default and device faders to hardware/software volume. Add input device selection and available hardware level controls without capturing microphone audio.
+- Add keyboard/accessibility-adjustable custom faders and a saved application-meter visibility preference.
+- Preserve advanced Settings, routing recovery, pinned apps, and explicit multi-output Apply/Cancel.
+- Build 12 remains a development increment; manual UI/input/output acceptance remains pending.
+
+## Previous identity increment — build 11
 
 ### Submix identity
 

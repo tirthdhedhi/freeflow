@@ -21,7 +21,7 @@ enum SubmixIconSize {
 }
 
 enum SubmixPanelMetrics {
-    static let width: CGFloat = 380
+    static let width: CGFloat = 468
     static let screenMargin: CGFloat = 8
     static let topInset: CGFloat = 8
     static let footerControlHeight: CGFloat = 30

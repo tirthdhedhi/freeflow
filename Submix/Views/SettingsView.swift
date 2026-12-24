@@ -71,6 +71,7 @@ private struct GeneralSettingsPane: View {
     @Environment(\.scenePhase) private var scenePhase
     @State private var loginStatus = SMAppService.mainApp.status
     @State private var loginError: String?
+    @AppStorage("showApplicationMeters") private var showMeters = true
     @State private var reset = false
     @ObservedObject private var preferences = ApplicationAudioPreferences.shared
 
@@ -88,6 +89,7 @@ private struct GeneralSettingsPane: View {
                 if let loginError { Label(loginError, systemImage: "exclamationmark.triangle").foregroundStyle(.red) }
                 }
             }
+            Section("Mixer") { Toggle("Show application meters", isOn: $showMeters) }
             Section("Menu Bar") {
                 Text("If Submix is missing from the menu bar, enable it under Allow in the Menu Bar in macOS Settings.").font(.caption).foregroundStyle(.secondary)
                 Button("Open Menu Bar Settings…") {
