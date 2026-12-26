@@ -15,13 +15,13 @@
   <img src="https://img.shields.io/badge/macOS-15%2B-292d3e?style=flat-square&amp;logo=apple&amp;logoColor=white" alt="macOS 15 or later" />
   <img src="https://img.shields.io/badge/Apple_Silicon-arm64-292d3e?style=flat-square" alt="Apple Silicon" />
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-GPLv3-8aa6ff?style=flat-square" alt="GPL v3 license" /></a>
-  <a href="https://github.com/tirthdhedhi/freeflow/actions/workflows/macos.yml"><img src="https://github.com/tirthdhedhi/freeflow/actions/workflows/macos.yml/badge.svg" alt="macOS build and tests" /></a>
+  <a href="https://github.com/tirthdhedhi/submix/actions/workflows/macos.yml"><img src="https://github.com/tirthdhedhi/submix/actions/workflows/macos.yml/badge.svg" alt="macOS build and tests" /></a>
 </p>
 
 <p align="center">
-  <a href="https://github.com/tirthdhedhi/freeflow/releases"><strong>macOS downloads</strong></a> ·
+  <a href="https://github.com/tirthdhedhi/submix/releases"><strong>macOS downloads</strong></a> ·
   <a href="docs/USER_GUIDE.md">User guide</a> ·
-  <a href="https://github.com/tirthdhedhi/freeflow/issues">Report an issue</a>
+  <a href="https://github.com/tirthdhedhi/submix/issues">Report an issue</a>
 </p>
 
 ---
@@ -34,9 +34,9 @@ Submix brings your device controls, app volumes, routing, and EQ into one compac
 
 ## Install
 
-**The first Submix public beta is being prepared.** The local candidate is **0.6.0, build 15**. A public installer has not been published yet.
+**Submix 0.6.0 Beta is available**, build 15.
 
-When available, download the **DMG** from [GitHub Releases](https://github.com/tirthdhedhi/freeflow/releases):
+Download the **DMG** from [GitHub Releases](https://github.com/tirthdhedhi/submix/releases):
 
 1. Open the disk image and drag **Submix** to **Applications**.
 2. Eject the installer, then launch Submix from Applications.
@@ -119,8 +119,8 @@ The microphone view changes hardware selection and supported input levels. **Sub
 Use Xcode with Swift 6 and a compatible macOS SDK. Clone this repository, then run:
 
 ```sh
-git clone https://github.com/tirthdhedhi/freeflow.git
-cd freeflow
+git clone https://github.com/tirthdhedhi/submix.git
+cd submix
 xcodebuild -project Submix.xcodeproj -scheme Submix \
   -configuration Debug -derivedDataPath /tmp/submix-dev build
 open /tmp/submix-dev/Build/Products/Debug/Submix.app
@@ -133,7 +133,7 @@ xcodebuild -project Submix.xcodeproj -scheme Submix \
   -configuration Debug -derivedDataPath /tmp/submix-dev test
 ```
 
-The repository retains its original `freeflow` URL; the app, bundle identity, branding, and URL scheme are **Submix**. Historical release tags do not represent the current Submix beta.
+The repository, app branding, and URL scheme use **Submix**. Older historical release tags predate the current Submix identity.
 
 ## Documentation
 
@@ -148,7 +148,7 @@ The repository retains its original `freeflow` URL; the app, bundle identity, br
 
 ## Contribute or get help
 
-Found a bug? [Open an issue](https://github.com/tirthdhedhi/freeflow/issues/new/choose) with your macOS version, Submix build, audio setup, and reproduction steps. Please leave out private identifiers and recorded audio.
+Found a bug? [Open an issue](https://github.com/tirthdhedhi/submix/issues/new/choose) with your macOS version, Submix build, audio setup, and reproduction steps. Please leave out private identifiers and recorded audio.
 
 Contributions are welcome—see [CONTRIBUTING.md](CONTRIBUTING.md). For sensitive reports, follow [SECURITY.md](SECURITY.md).
 

@@ -22,7 +22,7 @@ final class ReleaseUpdateChecker: ObservableObject {
         Task {
             defer { isChecking = false }
             do {
-                var request = URLRequest(url: URL(string: "https://api.github.com/repos/tirthdhedhi/freeflow/releases/latest")!)
+                var request = URLRequest(url: URL(string: "https://api.github.com/repos/tirthdhedhi/submix/releases/latest")!)
                 request.timeoutInterval = 15
                 request.setValue("application/vnd.github+json", forHTTPHeaderField: "Accept")
                 request.setValue("Submix", forHTTPHeaderField: "User-Agent")
@@ -32,7 +32,7 @@ final class ReleaseUpdateChecker: ObservableObject {
                 guard response.statusCode == 200 else { throw URLError(.badServerResponse) }
                 let release = try JSONDecoder().decode(Release.self, from: data)
                 guard release.html_url.scheme == "https", release.html_url.host == "github.com",
-                      release.html_url.path.hasPrefix("/tirthdhedhi/freeflow/releases/") else { throw URLError(.badServerResponse) }
+                      release.html_url.path.hasPrefix("/tirthdhedhi/submix/releases/") else { throw URLError(.badServerResponse) }
                 let version = release.tag_name.hasPrefix("v") ? String(release.tag_name.dropFirst()) : release.tag_name
                 if version.compare(ApplicationInfo.from().version, options: .numeric) == .orderedDescending {
                     state = .available

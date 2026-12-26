@@ -88,7 +88,7 @@ struct AudioApplicationRow: View {
                 Label("Multiple outputs may have different audible latency.", systemImage: "info.circle")
                     .font(.caption).foregroundStyle(.secondary)
             }
-        }.padding(12).freeFlowCard()
+        }.padding(12).submixCard()
         .alert("Reset App Settings?", isPresented: $resetting) {
             Button("Cancel", role: .cancel) {}
             Button("Reset", role: .destructive) { if let identity { preferences.remove(identity) } }

@@ -104,7 +104,7 @@ struct DeviceInspectorView: View {
                         InspectorValueRow(title: "Transport", value: device.transport.rawValue); Divider()
                         InspectorValueRow(title: "Channels", value: "\(device.channelCount)"); Divider()
                         InspectorValueRow(title: "Sample Rate", value: "\(Int(device.nominalSampleRate)) Hz (display only)")
-                    }.padding(16).freeFlowCard()
+                    }.padding(16).submixCard()
                     Text("Diagnostics").font(.headline).foregroundStyle(.secondary)
                     VStack(spacing: 12) {
                         InspectorValueRow(title: "Reported Latency", value: latency); Divider()
@@ -113,7 +113,7 @@ struct DeviceInspectorView: View {
                         Divider()
                         HStack { Text("UID").foregroundStyle(.secondary); Spacer(); Button("Copy UID") { NSPasteboard.general.clearContents(); NSPasteboard.general.setString(device.id, forType: .string) } }
                         Text(device.id).font(.system(.caption, design: .monospaced)).textSelection(.enabled).frame(maxWidth: .infinity, alignment: .leading)
-                    }.padding(16).freeFlowCard()
+                    }.padding(16).submixCard()
                     VStack(spacing: 14) {
                         InspectorValueRow(title: "Hardware Volume", value: control.hardwareVolume == nil ? "Unavailable" : "Available")
                         Toggle("Use Software Volume", isOn: Binding(
@@ -124,7 +124,7 @@ struct DeviceInspectorView: View {
                         Label("Software volume affects Submix-managed audio only and multiplies existing hardware attenuation.", systemImage: "info.circle")
                             .font(.caption).foregroundStyle(.secondary)
                         Button("Refresh Device Volume") { control.refresh() }
-                    }.padding(16).freeFlowCard()
+                    }.padding(16).submixCard()
                     HStack {
                         Button { preferences.setDeviceHidden(true, uid: device.id); dismiss() } label: { Label("Hide Device", systemImage: "eye.slash") }
                         Spacer()

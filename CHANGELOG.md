@@ -241,11 +241,11 @@ All notable changes to Submix are documented in this file. Versions follow the p
 - `xcodebuild test` was blocked by the managed environment's test-manager sandbox.
 - Manual UI, appearance, notch, and multi-display verification remained pending and was documented separately; no unverified result was claimed.
 
-[0.1.0]: https://github.com/tirthdhedhi/freeflow/releases/tag/v0.1.0
-[0.2.0]: https://github.com/tirthdhedhi/freeflow/releases/tag/v0.2.0
-[0.2.1]: https://github.com/tirthdhedhi/freeflow/releases/tag/v0.2.1
-[0.3.0]: https://github.com/tirthdhedhi/freeflow/releases/tag/v0.3.0
-[0.4.0]: https://github.com/tirthdhedhi/freeflow/releases/tag/v0.4.0
+[0.1.0]: https://github.com/tirthdhedhi/submix/releases/tag/v0.1.0
+[0.2.0]: https://github.com/tirthdhedhi/submix/releases/tag/v0.2.0
+[0.2.1]: https://github.com/tirthdhedhi/submix/releases/tag/v0.2.1
+[0.3.0]: https://github.com/tirthdhedhi/submix/releases/tag/v0.3.0
+[0.4.0]: https://github.com/tirthdhedhi/submix/releases/tag/v0.4.0
 
 
 ### Unreleased — combined sound/UI controls

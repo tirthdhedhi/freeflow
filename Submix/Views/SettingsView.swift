@@ -401,11 +401,11 @@ private struct AboutSettingsPane: View {
                 }
                 SettingsSection("Links") {
                     SettingsRow("Privacy Policy", description: "Read how Submix handles your data") {
-                        Link(destination: URL(string: "https://github.com/tirthdhedhi/freeflow/blob/main/docs/PRIVACY.md")!) { Label("Open", systemImage: "doc.text") }.controlSize(.small)
+                        Link(destination: URL(string: "https://github.com/tirthdhedhi/submix/blob/main/docs/PRIVACY.md")!) { Label("Open", systemImage: "doc.text") }.controlSize(.small)
                     }
                     SettingsRowDivider()
                     SettingsRow("Support", description: "Get help with Submix") {
-                        Link(destination: URL(string: "https://github.com/tirthdhedhi/freeflow/blob/main/docs/SUPPORT.md")!) { Label("Open", systemImage: "lifepreserver") }.controlSize(.small)
+                        Link(destination: URL(string: "https://github.com/tirthdhedhi/submix/blob/main/docs/SUPPORT.md")!) { Label("Open", systemImage: "lifepreserver") }.controlSize(.small)
                     }
                     SettingsRowDivider()
                     SettingsRow("Automation", description: "Use Submix URLs from Shortcuts or scripts") {

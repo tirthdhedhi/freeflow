@@ -138,3 +138,8 @@ GPL-3.0-only selected by the owner. Added the full license, installation/user/co
 ## Branded DMG candidate
 
 Created Submix-0.6.0-15.dmg using the Release app, built-in hdiutil, and a Finder-authored drag-to-install layout. Disk-image verification and SHA-256 passed. Read-only remount verified the embedded app signature, Applications symlink, .DS_Store, branded background, Install.txt and included GPL license. Candidate copied to the maintainer Desktop for review. It remains ad-hoc signed/not notarized; downloaded-artifact first launch and public release remain pending.
+
+
+## Repository rename
+
+The repository is now https://github.com/tirthdhedhi/submix. Source links, update endpoint validation, documentation, release notes and Git origin use the new name. v0.6.0-beta.1 is published with its DMG and checksum; released bytes remain unchanged. The historical beta contains older links handled by GitHub redirects. Future builds use the renamed URL directly. Homebrew setup is next.

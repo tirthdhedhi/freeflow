@@ -75,7 +75,7 @@ struct SubmixIconContainer<Content: View>: View {
 }
 
 extension View {
-    func freeFlowCard() -> some View {
+    func submixCard() -> some View {
         background(SubmixColor.cardBackground.opacity(0.8), in: RoundedRectangle(cornerRadius: 12))
             .overlay { RoundedRectangle(cornerRadius: 12).stroke(SubmixColor.separator.opacity(0.55), lineWidth: 0.5) }
     }

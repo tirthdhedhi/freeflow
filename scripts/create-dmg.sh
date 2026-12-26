@@ -35,7 +35,7 @@ Requirements: macOS 15 or newer, Apple Silicon.
 System-audio permission is needed for app processing. Optional media keys need Accessibility; paired-device discovery needs Bluetooth. Microphone audio is not recorded.
 
 Submix is licensed under GPL-3.0-only. The full license is included in Submix.app/Contents/Resources/Submix-LICENSE.txt. Corresponding source, build scripts, support and guides:
-https://github.com/tirthdhedhi/freeflow
+https://github.com/tirthdhedhi/submix
 
 Boost can distort loud material; start at low hardware volume. Multi-output devices may have different audible latency.
 TEXT
