@@ -27,6 +27,14 @@ Check for Updates is manual and depends on a published GitHub Release. Quit the 
 
 To uninstall, disable Launch at Login and optional media-key control, quit Submix, then remove Submix.app. Settings are local to `dev.tirthdhedhi.submix` and are not automatically erased. Reset Saved Audio Settings is available in General; it does not reset all macOS permissions.
 
-## Homebrew status
+## Homebrew
 
-Homebrew distribution is planned but not published. There is currently no working Submix cask/tap install command to advertise. A custom tap can be added after a versioned release asset and checksum exist. Installing through Homebrew does not provide notarization.
+The official project tap is https://github.com/tirthdhedhi/homebrew-submix.
+
+```sh
+brew install --cask tirthdhedhi/submix/submix
+```
+
+If your Homebrew version requires explicit trust, use `brew trust --cask tirthdhedhi/submix/submix` and retry. The cask requires Apple Silicon and macOS 15+, pins the published DMG's SHA-256, and installs Submix.app. It does not remove quarantine or provide notarization. Resolve any existing manual installation before installing; do not force-overwrite a running app.
+
+Update with `brew update` and `brew upgrade --cask tirthdhedhi/submix/submix`. Quit before uninstalling with `brew uninstall --cask submix`. Saved preferences are not intentionally removed.

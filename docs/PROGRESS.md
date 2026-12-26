@@ -143,3 +143,10 @@ Created Submix-0.6.0-15.dmg using the Release app, built-in hdiutil, and a Finde
 ## Repository rename
 
 The repository is now https://github.com/tirthdhedhi/submix. Source links, update endpoint validation, documentation, release notes and Git origin use the new name. v0.6.0-beta.1 is published with its DMG and checksum; released bytes remain unchanged. The historical beta contains older links handled by GitHub redirects. Future builds use the renamed URL directly. Homebrew setup is next.
+
+
+## Homebrew distribution
+
+Published tirthdhedhi/homebrew-submix with a GPL-licensed cask for v0.6.0-beta.1/build 15, using the published DMG URL and pinned SHA-256. Homebrew metadata and fetch/checksum validation passed. Current Homebrew may require explicit per-cask trust; this does not disable macOS quarantine or Gatekeeper.
+
+Homebrew installation into an isolated `/tmp` app directory succeeded, embedded app signature verified, and test uninstall succeeded. The running development copy was not replaced and the test app was not launched.

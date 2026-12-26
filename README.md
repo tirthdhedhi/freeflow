@@ -44,7 +44,13 @@ Download the **DMG** from [GitHub Releases](https://github.com/tirthdhedhi/submi
 
 > The initial beta is **not notarized**. macOS may block its first launch. If you trust the download, follow the per-app **Open Anyway** instructions in the [installation guide](docs/INSTALLATION.md). No paid account is needed to use Submix.
 
-**Requirements:** macOS 15 or later, Apple Silicon. Homebrew support is planned; no Submix tap is published yet.
+**Requirements:** macOS 15 or later, Apple Silicon. Install through the [Submix Homebrew tap](https://github.com/tirthdhedhi/homebrew-submix):
+
+```sh
+brew install --cask tirthdhedhi/submix/submix
+```
+
+If Homebrew asks for explicit trust, run `brew trust --cask tirthdhedhi/submix/submix` and retry. Homebrew installation does not provide notarization.
 
 ## Quick start
 
