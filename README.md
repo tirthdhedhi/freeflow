@@ -12,6 +12,10 @@
 </p>
 
 <p align="center">
+  <a href="https://github.com/tirthdhedhi/submix/releases/download/v0.6.0-beta.1/Submix-0.6.0-15.dmg"><img src="https://img.shields.io/badge/Download_for_macOS-8aa6ff?style=for-the-badge&amp;logo=apple&amp;logoColor=white" alt="Download Submix for macOS" height="44" /></a>
+</p>
+
+<p align="center">
   <img src="https://img.shields.io/badge/macOS-15%2B-292d3e?style=flat-square&amp;logo=apple&amp;logoColor=white" alt="macOS 15 or later" />
   <img src="https://img.shields.io/badge/Apple_Silicon-arm64-292d3e?style=flat-square" alt="Apple Silicon" />
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-GPLv3-8aa6ff?style=flat-square" alt="GPL v3 license" /></a>
@@ -19,7 +23,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/tirthdhedhi/submix/releases"><strong>macOS downloads</strong></a> ·
+  <a href="https://github.com/tirthdhedhi/submix/releases/tag/v0.6.0-beta.1">Release notes</a> ·
   <a href="docs/USER_GUIDE.md">User guide</a> ·
   <a href="https://github.com/tirthdhedhi/submix/issues">Report an issue</a>
 </p>
@@ -46,7 +50,7 @@ This single command adds the project's package source as needed and installs Sub
 
 ### DMG download
 
-Download the **DMG** from [GitHub Releases](https://github.com/tirthdhedhi/submix/releases/tag/v0.6.0-beta.1), open it, and drag **Submix** to **Applications**. Eject the installer, then launch Submix from Applications. Look for the **three-fader icon** in your menu bar.
+[Download the **Submix DMG**](https://github.com/tirthdhedhi/submix/releases/download/v0.6.0-beta.1/Submix-0.6.0-15.dmg), open it, and drag **Submix** to **Applications**. Eject the installer, then launch Submix from Applications. Look for the **three-fader icon** in your menu bar.
 
 > This beta is **not notarized**, including when installed through Homebrew. macOS may block its first launch. If you trust the download, follow the per-app **Open Anyway** instructions in the [installation guide](docs/INSTALLATION.md). No paid account is needed to use Submix.
 
