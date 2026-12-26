@@ -1,5 +1,14 @@
 # Testing Strategy
 
+## Current status — 2026-12-26
+
+The owner reports repeated testing of the current app and confirms it is working well. This supersedes earlier session notes that deferred general manual acceptance. AirPods plus MacBook speaker Multi playback was explicitly confirmed. Debug builds and the final automated test run passed, including boost/volume independence, EQ bypass/restore, legacy gain migration, and saved-state serialization. This is owner-reported acceptance on the development setup, not a separately recorded device matrix, VoiceOver audit, or clean-machine installer test.
+
+Version metadata remains 0.6.0/build 14. Release version selection, final Release build, signing, notarization, packaging, clean installation, release notes, and publication are release-preparation work. No new version tag or public release is claimed. See [release plan](RELEASE_PLAN.md).
+
+Earlier entries below are historical and retain their original validation limits.
+
+
 ## Current automated testing
 
 Automated tests validate bundle metadata, initial engine status, panel placement, adaptive height growth, usable-screen constraints, discovery-store lifecycle/refresh, snapshot publication, startup failure handling, live Core Audio service startup/enumeration/teardown, byte-exact PCM pass-through, lock-free callback/frame accounting, actionable capture failures, and deterministic Float32/Float64 gain and mute ramps. Builds and tests use the shared scheme. The managed environment blocks the standard test manager, so the compiled bundle is also run directly with `xcrun xctest`.
@@ -141,3 +150,27 @@ Implemented the provided compact design in native views. Added explicit Core Aud
 Build 13: the mixer has no ScrollView. SwiftUI natural-height measurements drive panel sizing; bounded row pages handle display overflow, including edit-mode rows, instead of scrolling. Debug build and all 43 tests passed. Manual resize, many-row, input/edit-toggle, and multi-display checks remain pending.
 
 Build 14: Edit mode lists hidden and visible outputs together and saved apps with eye/pin controls. App hiding persists separately from ignoring and does not stop management or alter saved gain/mute/routes. Hidden outputs remain available in Edit for restoration. Custom slider outlines and mixer focus effects are removed; keyboard/accessibility actions remain. Debug/Release builds and 44 tests pass, including hide/unhide persistence, unchanged audio intent, and reset. Manual eye-toggle, dimming, inspector, click/drag border, and keyboard checks remain pending. No new release tag is created.
+
+
+Multi-output correction: preserve separate aggregate output channel ranges because Submix performs channel fan-out itself; set the aggregate clock device explicitly. Automated xcodebuild tests passed. Pending hardware validation: AirPods + built-in speakers at different sample rates, both selection orders, mute/gain, disconnect/reconnect, and Bluetooth microphone profile changes. Audible synchronization is not yet verified.
+
+
+Keyboard update: shortcut recorder accepts Command/Control/Option combinations, rejects duplicates, supports Escape cancellation and clearing. Popup arrow navigation changes pages without scrolling; left/right and M control selected rows, Tab changes input/output. Opt-in media keys use a main-run-loop event tap gated on Accessibility authorization and target the active audio app. Automated suite passed before the final volume-up auto-unmute adjustment. Manual checks pending: shortcut conflicts/reserved combinations, recording cancellation, keyboard focus and software-only devices, Accessibility grant/revoke, physical volume key repeats, and tap timeout recovery. AirPods plus built-in speaker Multi playback was confirmed by the user.
+
+
+## Combined sound and appearance update
+
+- Click an active app name to open sound controls. Compare 1x, 2x, 3x, and 4x on quiet audio at low hardware volume. Boost/EQ peak protection uses a hard ceiling, so heavy boost can distort. Return to 1x before testing other controls.
+- Compare Flat, Bass, Voice, and Warm EQ presets. Adjust each band, mute/unmute, route between devices, and restart to verify saved per-app values. Confirm separate apps do not inherit each other's EQ.
+- Import a user-provided Equalizer APO `GraphicEQ:` text profile. Correction uses nearest logarithmic-frequency points at ten bands, clamped to ±12 dB; this is approximate per-app correction, not a per-device AutoEQ catalog or ParametricEQ parser. Invalid files should show instructions without changing EQ.
+- Test multi-output with EQ on AirPods and speakers, including disconnect/reconnect and Bluetooth microphone profile changes. Compare both channels for unwanted crosstalk.
+- Use the header Bluetooth menu or Audio settings to connect/disconnect paired audio devices. Check macOS Bluetooth authorization, failed connection messages, and responsiveness during connection. Refresh after pairing new devices.
+- Trigger volume shortcuts/media keys. The noninteractive HUD should show app name and level, disappear after 1.3 seconds, and never steal focus. No audible app means no HUD.
+- General settings: switch System/Light/Dark, density, and menu-bar icon. Reopen popup, restart, check persistence and contrast. Density changes padding and row heights; pagination must remain scroll-free.
+- Automated coverage includes boost amplification/peak ceiling, silent EQ stability, and 1 kHz attenuation. Actual hardware playback, Bluetooth connection, appearance, and HUD remain manual acceptance checks.
+
+
+Device-volume refresh fix: visible speaker/microphone rows refresh every 250 ms, with task cancellation when removed. Scalar reads fall back to per-channel controls when no master scalar exists; read-only scalars are readable, and master hardware mute is reflected. Automated suite passed. Manual checks: change built-in and AirPods volume via macOS while popup remains open, compare within 250 ms, mute/unmute, reopen popup, and change hardware input gain externally.
+
+
+Boost/EQ refinements: volume is now 0–100% independently of the saved 1x–4x boost multiplier. Legacy gain values migrate while preserving effective gain. EQ bypass sends a flat curve to the engine and keeps the saved curve intact. Tests pass for independence, bypass/restore, legacy migration and Codable persistence. Manual checks: choose 3x at 50%, move slider to 25% (boost stays 3x), restart, bypass/re-enable EQ, and verify routing/mute preserve both settings.

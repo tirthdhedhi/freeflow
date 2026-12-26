@@ -50,6 +50,11 @@ struct AudioCaptureSelection: Equatable, Sendable {
 }
 
 struct ApplicationAudioControls: Equatable, Sendable {
+    var boost: Int = 1
+    var equalizerEnabled = true
+    var effectiveGain: Double { min(1, max(0, gain)) * Double(min(4, max(1, boost))) }
+    var effectiveEqualizer: [Double] { equalizerEnabled ? equalizer : Array(repeating: 0, count: 10) }
+    var equalizer: [Double] = Array(repeating: 0, count: 10)
     var gain: Double = 1
     var isMuted = false
     var routePreference = AudioRoutePreference.systemDefault

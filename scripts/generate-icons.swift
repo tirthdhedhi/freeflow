@@ -11,17 +11,29 @@ for size in [16, 32, 128, 256, 512] {
         NSGraphicsContext.saveGraphicsState()
         NSGraphicsContext.current = NSGraphicsContext(bitmapImageRep: bitmap)!
         let s = CGFloat(pixels)
-        NSColor(calibratedRed: 0.035, green: 0.10, blue: 0.15, alpha: 1).setFill()
-        NSBezierPath(roundedRect: NSRect(x: 0, y: 0, width: s, height: s), xRadius: s * 0.21, yRadius: s * 0.21).fill()
-        for lane in 0..<2 {
-            let path = NSBezierPath()
-            let y = s * (0.35 + CGFloat(lane) * 0.30)
-            path.move(to: NSPoint(x: s * 0.19, y: y))
-            path.curve(to: NSPoint(x: s * 0.81, y: y), controlPoint1: NSPoint(x: s * 0.39, y: y + s * 0.23), controlPoint2: NSPoint(x: s * 0.61, y: y - s * 0.23))
-            path.lineWidth = s * 0.055
-            path.lineCapStyle = .round
-            NSColor(calibratedRed: 0.20 + CGFloat(lane) * 0.20, green: 0.65, blue: 1.0, alpha: 1).setStroke()
-            path.stroke()
+        let inset = s * 0.07
+        let tile = NSRect(x: inset, y: inset, width: s - 2 * inset, height: s - 2 * inset)
+        let shape = NSBezierPath(roundedRect: tile, xRadius: s * 0.19, yRadius: s * 0.19)
+        NSGradient(starting: NSColor(calibratedRed: 0.21, green: 0.23, blue: 0.32, alpha: 1), ending: NSColor(calibratedRed: 0.10, green: 0.11, blue: 0.17, alpha: 1))!.draw(in: shape, angle: -70)
+        let positions: [CGFloat] = [0.63, 0.38, 0.56]
+        for lane in 0..<3 {
+            let x = s * (0.30 + CGFloat(lane) * 0.20)
+            let track = NSBezierPath()
+            track.move(to: NSPoint(x: x, y: s * 0.26))
+            track.line(to: NSPoint(x: x, y: s * 0.74))
+            track.lineWidth = max(1, s * 0.035)
+            track.lineCapStyle = .round
+            NSColor(calibratedRed: 0.53, green: 0.58, blue: 0.75, alpha: 0.38).setStroke()
+            track.stroke()
+            let active = NSBezierPath()
+            active.move(to: NSPoint(x: x, y: s * 0.26))
+            active.line(to: NSPoint(x: x, y: s * positions[lane]))
+            active.lineWidth = max(1, s * 0.035)
+            active.lineCapStyle = .round
+            NSColor(calibratedRed: 0.54, green: 0.65, blue: 1, alpha: 1).setStroke()
+            active.stroke()
+            NSColor(calibratedRed: 0.82, green: 0.87, blue: 1, alpha: 1).setFill()
+            NSBezierPath(roundedRect: NSRect(x: x - s * 0.063, y: s * positions[lane] - s * 0.037, width: s * 0.126, height: s * 0.074), xRadius: s * 0.025, yRadius: s * 0.025).fill()
         }
         NSGraphicsContext.restoreGraphicsState()
         let filename = "icon_\(size)x\(size)@\(scale)x.png"

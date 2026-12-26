@@ -1,5 +1,18 @@
 # Architecture
 
+## Current implementation — 2026-12-26
+
+The historical phase descriptions below are retained for context. Current behavior supersedes their read-only UI, scrolling, or future-processing descriptions.
+
+- The 520-point SwiftUI mixer uses native panel hosting, bounded pagination, shared fader widths, and borderless hover feedback. Five Settings tabs are General, Audio, Shortcuts, Updates, About. A retained settings window activates and comes to the front on gear clicks.
+- Per-app controls persist independent 0–1 gain and 1–4 boost. The engine receives their product. Legacy gain-only entries migrate without changing the effective gain. EQ enable state is independent of ten saved band values; bypass supplies a flat curve without replacing saved values.
+- The render path copies the tap into separate output-device channel ranges, applies ten peaking filters and ramped gain, then per-device gains. EQ state is preallocated; coefficient scalars and gain targets use atomic storage. Boost/EQ processing uses a hard peak ceiling. Coefficients are calculated on the control plane, not in audio callbacks.
+- Multi-output uses a non-stacked private aggregate because Submix performs channel fan-out itself, with an explicit clock device and drift compensation on secondary devices. Acoustic/Bluetooth latency alignment is not guaranteed.
+- Visible input/output rows refresh hardware levels every 250 ms using cancellation-aware view tasks. The reader supports master or fallback channel scalars and master mute state. Software-only outputs retain their software gain controls.
+- Carbon registrations provide global shortcuts. An opt-in main-run-loop event tap intercepts hardware media keys when Accessibility is authorized. The temporary nonactivating HUD does not take focus.
+- Bluetooth discovery lives under Edit, with connection work off the main actor. Headphone text import reads local GraphicEQ points and approximates them at ten bands per application.
+
+
 This document separates the implemented foundation, discovery, and Phase 2 capture path from proposed processing and routing work. Proposed sections describe direction, not working functionality.
 
 ## Implemented architecture

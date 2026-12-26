@@ -21,7 +21,7 @@ enum SubmixIconSize {
 }
 
 enum SubmixPanelMetrics {
-    static let width: CGFloat = 468
+    static let width: CGFloat = 520
     static let screenMargin: CGFloat = 8
     static let topInset: CGFloat = 8
     static let footerControlHeight: CGFloat = 30
@@ -36,12 +36,12 @@ enum SubmixTypography {
 }
 
 enum SubmixColor {
-    static let primaryText = Color(nsColor: .labelColor)
-    static let secondaryText = Color(nsColor: .secondaryLabelColor)
+    static let primaryText = Color.primary
+    static let secondaryText = Color.secondary
     static let tertiaryText = Color(nsColor: .tertiaryLabelColor)
-    static let separator = Color(nsColor: .separatorColor)
+    static let separator = Color.white.opacity(0.082)
     static let iconBackground = Color(nsColor: .unemphasizedSelectedContentBackgroundColor)
-    static let panelBackground = Color(nsColor: .windowBackgroundColor)
+    static let panelBackground = Color(red: 0.141, green: 0.149, blue: 0.192)
     static let success = Color(nsColor: .systemGreen)
     static let error = Color(nsColor: .systemRed)
     static let loading = Color(nsColor: .systemOrange)

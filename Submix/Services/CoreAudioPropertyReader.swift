@@ -93,23 +93,43 @@ extension CoreAudioPropertyReader {
         guard let device = devices.first(where: {
             (try? string(objectID: $0, selector: kAudioDevicePropertyDeviceUID)) == uid
         }) else { return nil }
-        var address = AudioObjectPropertyAddress(mSelector: kAudioDevicePropertyVolumeScalar,
-            mScope: scope, mElement: kAudioObjectPropertyElementMain)
-        guard AudioObjectHasProperty(device, &address) else { return nil }
-        var settable = DarwinBoolean(false)
-        let status = AudioObjectIsPropertySettable(device, &address, &settable)
-        guard status == noErr, settable.boolValue else { return nil }
-        var value: Float32 = 0
-        var size = UInt32(MemoryLayout<Float32>.size)
-        let readStatus = AudioObjectGetPropertyData(device, &address, 0, nil, &size, &value)
-        guard readStatus == noErr else { throw CoreAudioDiscoveryError.propertyRead(readStatus) }
-        if let newValue {
-            guard newValue.isFinite else { return value }
-            value = min(max(newValue, 0), 1)
-            let writeStatus = AudioObjectSetPropertyData(device, &address, 0, nil, size, &value)
-            guard writeStatus == noErr else { throw CoreAudioDiscoveryError.propertyRead(writeStatus) }
+        // Some devices expose only per-channel scalar controls, not a master scalar.
+        let channelCount = scope == kAudioDevicePropertyScopeOutput ? (try? outputChannelCount(deviceID: device)) ?? 2 : 2
+        let elements = [AudioObjectPropertyElement(kAudioObjectPropertyElementMain)] + (1...max(1, channelCount)).map { AudioObjectPropertyElement($0) }
+        var values: [Float32] = []
+        for element in elements {
+            var address = AudioObjectPropertyAddress(mSelector: kAudioDevicePropertyVolumeScalar, mScope: scope, mElement: element)
+            guard AudioObjectHasProperty(device, &address) else { continue }
+            var value: Float32 = 0
+            var size = UInt32(MemoryLayout<Float32>.size)
+            let readStatus = AudioObjectGetPropertyData(device, &address, 0, nil, &size, &value)
+            guard readStatus == noErr else { continue }
+            if let newValue, newValue.isFinite {
+                var settable = DarwinBoolean(false)
+                let status = AudioObjectIsPropertySettable(device, &address, &settable)
+                guard status == noErr, settable.boolValue else { continue }
+                value = min(max(newValue, 0), 1)
+                let writeStatus = AudioObjectSetPropertyData(device, &address, 0, nil, size, &value)
+                guard writeStatus == noErr else { throw CoreAudioDiscoveryError.propertyRead(writeStatus) }
+                var muteAddress = AudioObjectPropertyAddress(mSelector: kAudioDevicePropertyMute, mScope: scope, mElement: element)
+                if value > 0, AudioObjectHasProperty(device, &muteAddress) {
+                    var mutable = DarwinBoolean(false)
+                    if AudioObjectIsPropertySettable(device, &muteAddress, &mutable) == noErr, mutable.boolValue {
+                        var unmuted: UInt32 = 0
+                        let muteStatus = AudioObjectSetPropertyData(device, &muteAddress, 0, nil, UInt32(MemoryLayout<UInt32>.size), &unmuted)
+                        guard muteStatus == noErr else { throw CoreAudioDiscoveryError.propertyRead(muteStatus) }
+                    }
+                }
+            }
+            values.append(value)
+            if element == kAudioObjectPropertyElementMain { break }
         }
-        return value
+        guard !values.isEmpty else { return nil }
+        var muteAddress = AudioObjectPropertyAddress(mSelector: kAudioDevicePropertyMute, mScope: scope, mElement: kAudioObjectPropertyElementMain)
+        var muted: UInt32 = 0
+        var muteSize = UInt32(MemoryLayout<UInt32>.size)
+        if AudioObjectHasProperty(device, &muteAddress), AudioObjectGetPropertyData(device, &muteAddress, 0, nil, &muteSize, &muted) == noErr, muted != 0 { return 0 }
+        return values.reduce(0, +) / Float32(values.count)
     }
 }
 

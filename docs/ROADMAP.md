@@ -1,5 +1,14 @@
 # Roadmap
 
+## Current status — 2026-12-26
+
+The owner reports repeated testing of the current app and confirms it is working well. This supersedes earlier session notes that deferred general manual acceptance. AirPods plus MacBook speaker Multi playback was explicitly confirmed. Debug builds and the final automated test run passed, including boost/volume independence, EQ bypass/restore, legacy gain migration, and saved-state serialization. This is owner-reported acceptance on the development setup, not a separately recorded device matrix, VoiceOver audit, or clean-machine installer test.
+
+Version metadata remains 0.6.0/build 14. Release version selection, final Release build, signing, notarization, packaging, clean installation, release notes, and publication are release-preparation work. No new version tag or public release is claimed. See [release plan](RELEASE_PLAN.md).
+
+Earlier entries below are historical and retain their original validation limits.
+
+
 Phase transitions follow the standing approval in AGENTS.md and require completion of acceptance criteria. Phase 4 v0.5.0 is finalized with user-reported hardware acceptance. Saved settings from Phase 7 are explicitly brought forward as a separate development increment; The full non-optional backlog is now approved; work is tracked in BACKLOG.md.
 
 ## Phase 0 — Project initialization

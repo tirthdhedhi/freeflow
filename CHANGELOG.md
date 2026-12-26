@@ -1,5 +1,21 @@
 # Changelog
 
+## Unreleased — accepted feature batch (2026-12-26)
+
+- Applied approved Submix three-fader branding to app icons, default menu-bar icon, popup header, About, README, and reusable SVG/PNG release assets.
+
+Owner-reported repeated manual testing is complete on the development setup. Final automated tests passed. Release-candidate metadata is 0.6.0/build 15; no release tag has been created for this batch.
+
+- View-aware Edit, drag priority for speakers/microphones, app/device hiding, and paired-device discovery under Edit.
+- Wider aligned mixer, hover feedback, borderless controls, compact Single/Multi routing and scroll-free pagination.
+- Five-tab Settings, immediate settings activation, recorded shortcuts, keyboard navigation, optional media keys and volume HUD.
+- Independent 1x–4x boost and 0–100% volume, inline ten-band EQ, presets, bypass retaining curves, and approximate local GraphicEQ import.
+- Theme, density, and menu-bar icon preferences.
+- Corrected multi-output aggregate channel mapping, Bluetooth launch privacy metadata, shortcut-clear refresh, and live hardware-volume/mute reads with channel fallback.
+- Saved-state migration preserves existing boosted levels. Signing, notarization, installer validation, and publication remain release tasks.
+
+Earlier entries below describe historical development increments.
+
 All notable changes to Submix are documented in this file. Versions follow the project phase roadmap and semantic versioning between milestones.
 
 ## [Unreleased] — Submix 0.6.0 development, build 14
@@ -224,3 +240,10 @@ All notable changes to Submix are documented in this file. Versions follow the p
 [0.2.1]: https://github.com/tirthdhedhi/freeflow/releases/tag/v0.2.1
 [0.3.0]: https://github.com/tirthdhedhi/freeflow/releases/tag/v0.3.0
 [0.4.0]: https://github.com/tirthdhedhi/freeflow/releases/tag/v0.4.0
+
+
+### Unreleased — combined sound/UI controls
+
+- Added per-app 1x–4x boost with a hard peak ceiling, ten-band EQ, four presets, and approximate local GraphicEQ profile import.
+- Added paired Bluetooth audio connection controls, transient volume HUD, theme/density/icon preferences, and scroll-free Settings content.
+- Hardware, connection authorization, and visual acceptance remain pending; no release tag created.

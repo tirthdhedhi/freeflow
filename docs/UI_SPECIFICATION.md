@@ -1,5 +1,11 @@
 # Submix 0.6.0 UI specification
 
+## Current UI override — 2026-12-26
+
+The accepted UI uses a 520-point popup, aligned equal-width volume bars, speaker/mic header tabs, centered device summary, and Edit/Settings on the right. Edit contains device/app organization and bottom Device Discovery; Bluetooth is not a header control. App output icons open compact Single/Multi routing. Boost is a borderless multiplier beside the route label; EQ expands inline with ten vertical bands, presets, bypass, and local profile import. Controls use hover fills rather than clicked borders. Lists use pages, not scroll regions. Settings uses five centered icon tabs: General, Audio, Shortcuts, Updates, About. Shortcut recorders align in one fixed trailing column and clear immediately.
+
+Earlier specifications below are historical where they conflict with this override.
+
 These boards define the final interface direction for build 9. They cover the complete feature inventory and use native macOS patterns, semantic colors, SF Symbols, compact controls, and accessible contrast.
 
 ## 1. Menu panel and application states

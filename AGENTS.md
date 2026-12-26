@@ -115,3 +115,9 @@ At the end of every phase, report the application version, build number, build a
 
 
 The user authorized the one-time restoration of the independent project lineage and force-with-lease update of main for the Submix rename. The normal no-history-rewrite policy remains in force for future work.
+
+## UI interaction preferences
+
+- Controls must remain borderless when clicked, selected, or recording shortcuts. Do not introduce native focus rings; use a subtle fill or text change for focus and hover feedback.
+- Align shortcut recorders in a fixed-width trailing column, reserving space for the clear action even when unassigned.
+- Do not introduce scrolling in the popup or routing panels; use bounded pages when necessary.

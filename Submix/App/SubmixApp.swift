@@ -46,6 +46,7 @@ final class SubmixApplicationDelegate: NSObject, NSApplicationDelegate {
             }.store(in: &subscriptions)
         GlobalAudioShortcuts.shared.perform = { [weak self] action in self?.handleShortcut(action) }
         GlobalAudioShortcuts.shared.configure()
+        SubmixMediaKeys.shared.configure()
         discoveryStore.start()
         if CommandLine.arguments.contains("--show-panel") {
             DispatchQueue.main.async { [weak self] in self?.menuBarController?.showPanel() }
@@ -69,8 +70,12 @@ final class SubmixApplicationDelegate: NSObject, NSApplicationDelegate {
         let current = captureStore.controls(for: target.processID)
         let step = UserDefaults.standard.double(forKey: "shortcutVolumeStep")
         let amount = step > 0 && step <= 0.25 ? step : 0.05
+        VolumeFeedbackHUD.shared.show(name: target.name, gain: action == 2 ? current.gain : min(1, max(0, current.gain + (action == 0 ? amount : -amount))), muted: action == 2 ? !current.isMuted : false)
         if action == 2 { captureStore.toggleMute(for: target.processID) }
-        else { captureStore.setGain(current.gain + (action == 0 ? amount : -amount), for: target.processID) }
+        else {
+            if action == 0 && current.isMuted { captureStore.toggleMute(for: target.processID) }
+            captureStore.setGain(current.gain + (action == 0 ? amount : -amount), for: target.processID)
+        }
     }
 
     func application(_ application: NSApplication, open urls: [URL]) {
@@ -115,3 +120,28 @@ final class SubmixApplicationDelegate: NSObject, NSApplicationDelegate {
     }
 }
 
+
+@MainActor
+final class VolumeFeedbackHUD {
+    static let shared = VolumeFeedbackHUD()
+    private var panel: NSPanel?
+    private var dismiss: DispatchWorkItem?
+    func show(name: String, gain: Double, muted: Bool) {
+        dismiss?.cancel()
+        if panel == nil {
+            let panel = NSPanel(contentRect: NSRect(x: 0, y: 0, width: 240, height: 88), styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
+            panel.level = .floating; panel.isOpaque = false; panel.backgroundColor = .clear
+            panel.ignoresMouseEvents = true; panel.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary]
+            self.panel = panel
+        }
+        panel?.contentView = NSHostingView(rootView: VStack(spacing: 8) {
+            HStack { Image(systemName: muted ? "speaker.slash.fill" : "speaker.wave.2.fill"); Text(name).lineLimit(1); Spacer(); Text("\(Int(gain * 100))%") }
+            ProgressView(value: muted ? 0 : min(1, gain)).tint(Color(red: 0.54, green: 0.65, blue: 1))
+        }.font(.system(size: 12)).padding(16).frame(width: 240, height: 88).background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 16)))
+        if let screen = NSScreen.main { panel?.setFrameOrigin(NSPoint(x: screen.visibleFrame.midX - 120, y: screen.visibleFrame.minY + 70)) }
+        panel?.orderFrontRegardless()
+        let work = DispatchWorkItem { [weak self] in self?.panel?.orderOut(nil) }
+        dismiss = work
+        DispatchQueue.main.asyncAfter(deadline: .now() + 1.3, execute: work)
+    }
+}

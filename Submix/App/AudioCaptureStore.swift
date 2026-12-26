@@ -95,7 +95,7 @@ final class AudioCaptureStore: ObservableObject {
                 processID: process.processID,
                 outputDeviceUID: outputDevice.id,
                 additionalOutputDeviceUIDs: Array(destinations.dropFirst()).map(\.id)
-            ), initialGain: currentControls.gain, muted: currentControls.isMuted, outputVolumes: preferences.softwareVolumes)
+            ), equalizer: currentControls.effectiveEqualizer, initialGain: currentControls.effectiveGain, muted: currentControls.isMuted, outputVolumes: preferences.softwareVolumes)
             sessions[process.processID] = session
             applyControls(for: process.processID)
             states[process.processID] = .running(session.statistics())
@@ -184,6 +184,23 @@ final class AudioCaptureStore: ObservableObject {
         saveAndApply(value, for: processID)
     }
 
+    func setBoost(_ boost: Int, for processID: pid_t) {
+        var value = controls(for: processID)
+        value.boost = min(4, max(1, boost))
+        saveAndApply(value, for: processID)
+    }
+    func setEqualizerEnabled(_ enabled: Bool, for processID: pid_t) {
+        var value = controls(for: processID)
+        value.equalizerEnabled = enabled
+        saveAndApply(value, for: processID)
+    }
+    func setEqualizer(_ bands: [Double], for processID: pid_t) {
+        guard bands.count == 10, bands.allSatisfy({ $0.isFinite && abs($0) <= 12 }) else { return }
+        var value = controls(for: processID)
+        value.equalizer = bands
+        saveAndApply(value, for: processID)
+    }
+
     func toggleMute(for processID: pid_t) {
         var value = controls(for: processID)
         value.isMuted.toggle()
@@ -252,7 +269,8 @@ final class AudioCaptureStore: ObservableObject {
     private func applyControls(for processID: pid_t) {
         guard let session = sessions[processID] else { return }
         let value = controls(for: processID)
-        session.setGain(value.gain, muted: value.isMuted)
+        session.setGain(value.effectiveGain, muted: value.isMuted)
+        session.setEqualizer(value.effectiveEqualizer)
         session.setOutputVolumes(preferences.softwareVolumes)
     }
 

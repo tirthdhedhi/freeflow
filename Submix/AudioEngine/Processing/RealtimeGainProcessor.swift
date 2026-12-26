@@ -1,4 +1,5 @@
 import AudioToolbox
+import Foundation
 import Synchronization
 
 final class RealtimeGainProcessor: @unchecked Sendable {
@@ -7,6 +8,8 @@ final class RealtimeGainProcessor: @unchecked Sendable {
         case float64
     }
 
+    private let equalizer = RealtimeEqualizer()
+    func setEqualizer(_ bands: [Double], sampleRate: Double) { equalizer.configure(bands, sampleRate: sampleRate) }
     private let measuredPeak = Atomic<Double>(0)
     private let clippedSampleCount = Atomic<UInt64>(0)
     var peak: Double { measuredPeak.load(ordering: .relaxed) }
@@ -17,7 +20,7 @@ final class RealtimeGainProcessor: @unchecked Sendable {
     private var currentGain: Double = 1
 
     init(sampleFormat: SampleFormat, rampFrameCount: UInt32 = 256, initialGain: Double = 1) {
-        let initial = initialGain.isFinite ? min(max(initialGain, 0), 1) : 1
+        let initial = initialGain.isFinite ? min(max(initialGain, 0), 4) : 1
         currentGain = initial
         targetGain.store(initial, ordering: .relaxed)
         self.sampleFormat = sampleFormat
@@ -36,7 +39,7 @@ final class RealtimeGainProcessor: @unchecked Sendable {
     }
 
     func setGain(_ gain: Double, muted: Bool) {
-        targetGain.store(muted ? 0 : min(max(gain, 0), 1), ordering: .relaxed)
+        targetGain.store(muted ? 0 : gain.isFinite ? min(max(gain, 0), 4) : 1, ordering: .relaxed)
     }
 
     func process(_ audio: UnsafeMutablePointer<AudioBufferList>, frameCount: UInt32) {
@@ -50,7 +53,9 @@ final class RealtimeGainProcessor: @unchecked Sendable {
         var clipped: UInt64 = 0
         for frame in 0..<frameCount {
             let gain = frame < rampFrames ? currentGain + step * Double(frame + 1) : target
+            var channelOffset = 0
             for buffer in buffers {
+                defer { channelOffset += max(1, Int(buffer.mNumberChannels)) }
                 guard let data = buffer.mData else { continue }
                 let channels = max(1, Int(buffer.mNumberChannels))
                 let sampleIndex = Int(frame) * channels
@@ -58,7 +63,8 @@ final class RealtimeGainProcessor: @unchecked Sendable {
                 case .float32:
                     let samples = data.assumingMemoryBound(to: Float.self)
                     for channel in 0..<channels {
-                        samples[sampleIndex + channel] *= Float(gain)
+                        let processed = equalizer.sample(Double(samples[sampleIndex + channel]), channel: channelOffset + channel, gain: gain)
+                        samples[sampleIndex + channel] = Float(processed)
                         let magnitude = abs(Double(samples[sampleIndex + channel]))
                         peak = max(peak, magnitude)
                         if magnitude > 1 { clipped &+= 1 }
@@ -66,7 +72,7 @@ final class RealtimeGainProcessor: @unchecked Sendable {
                 case .float64:
                     let samples = data.assumingMemoryBound(to: Double.self)
                     for channel in 0..<channels {
-                        samples[sampleIndex + channel] *= gain
+                        samples[sampleIndex + channel] = equalizer.sample(samples[sampleIndex + channel], channel: channelOffset + channel, gain: gain)
                         let magnitude = abs(samples[sampleIndex + channel])
                         peak = max(peak, magnitude)
                         if magnitude > 1 { clipped &+= 1 }
@@ -134,5 +140,49 @@ final class RealtimeOutputGain: @unchecked Sendable {
             }
             channelBase += channels
         }
+    }
+}
+
+/// Fixed storage allocated before rendering; coefficients published as atomic scalars.
+private final class RealtimeEqualizer: @unchecked Sendable {
+    private let coefficients: UnsafeMutablePointer<Atomic<Double>>
+    private let state: UnsafeMutablePointer<Double>
+    private let enabled = Atomic<Bool>(false)
+    init() {
+        coefficients = .allocate(capacity: 50)
+        for i in 0..<50 { coefficients.advanced(by: i).initialize(to: Atomic(i % 5 == 0 ? 1 : 0)) }
+        state = .allocate(capacity: 2560)
+        state.initialize(repeating: 0, count: 2560)
+    }
+    deinit { coefficients.deinitialize(count: 50); coefficients.deallocate(); state.deinitialize(count: 2560); state.deallocate() }
+    func configure(_ gains: [Double], sampleRate: Double) {
+        guard gains.count == 10, sampleRate > 0 else { return }
+        let frequencies: [Double] = [31, 62, 125, 250, 500, 1000, 2000, 4000, 8000, 16000]
+        for i in 0..<10 {
+            let gain = gains[i].isFinite ? min(12, max(-12, gains[i])) : 0
+            let a = pow(10, gain / 40)
+            let w = 2 * Double.pi * min(frequencies[i], sampleRate * 0.45) / sampleRate
+            let alpha = sin(w) / 2.8
+            let denominator = 1 + alpha / a
+            let values = [(1 + alpha * a) / denominator, -2 * cos(w) / denominator, (1 - alpha * a) / denominator, -2 * cos(w) / denominator, (1 - alpha / a) / denominator]
+            for j in 0..<5 { coefficients[i * 5 + j].store(values[j], ordering: .relaxed) }
+        }
+        enabled.store(gains.contains { abs($0) > 0.001 }, ordering: .relaxed)
+    }
+    func sample(_ input: Double, channel: Int, gain: Double) -> Double {
+        var value = input
+        if enabled.load(ordering: .relaxed), channel < 128 {
+            for band in 0..<10 {
+                let c = band * 5, s = channel * 20 + band * 2
+                let output = coefficients[c].load(ordering: .relaxed) * value + state[s]
+                state[s] = coefficients[c + 1].load(ordering: .relaxed) * value - coefficients[c + 3].load(ordering: .relaxed) * output + state[s + 1]
+                state[s + 1] = coefficients[c + 2].load(ordering: .relaxed) * value - coefficients[c + 4].load(ordering: .relaxed) * output
+                value = output
+            }
+        }
+        value *= gain
+        // Peak limiting is enabled for boost or EQ; unity bypass remains bit-compatible.
+        if gain > 1 || enabled.load(ordering: .relaxed) { value = min(1, max(-1, value)) }
+        return value.isFinite ? value : 0
     }
 }

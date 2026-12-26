@@ -1,5 +1,14 @@
 # Approved non-optional backlog
 
+## Current status — 2026-12-26
+
+The owner reports repeated testing of the current app and confirms it is working well. This supersedes earlier session notes that deferred general manual acceptance. AirPods plus MacBook speaker Multi playback was explicitly confirmed. Debug builds and the final automated test run passed, including boost/volume independence, EQ bypass/restore, legacy gain migration, and saved-state serialization. This is owner-reported acceptance on the development setup, not a separately recorded device matrix, VoiceOver audit, or clean-machine installer test.
+
+Version metadata remains 0.6.0/build 14. Release version selection, final Release build, signing, notarization, packaging, clean installation, release notes, and publication are release-preparation work. No new version tag or public release is claimed. See [release plan](RELEASE_PLAN.md).
+
+Earlier entries below are historical and retain their original validation limits.
+
+
 This scope supersedes the earlier Phase 5 hold. Optional DSP/EQ/boost, microphone controls, media-key interception/HUD, DDC, Bluetooth connection management, and appearance customization remain excluded.
 
 ## Implemented in the 0.6.0/build 10 development increment

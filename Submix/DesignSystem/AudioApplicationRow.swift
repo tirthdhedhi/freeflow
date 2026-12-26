@@ -144,11 +144,11 @@ struct AudioRouteControl: View {
     var body: some View {
         Button { showing = true } label: {
             if compactMultipleButton {
-                HStack(spacing: 2) { Image(systemName: routeSymbol).font(.system(size: 12)); Image(systemName: "chevron.down").font(.system(size: 7)) }
+                Image(systemName: routeSymbol).font(.system(size: 12)).frame(width: 28, height: 28).contentShape(Rectangle())
             }
             else { HStack { Text(title).lineLimit(1); Spacer(minLength: 5); Image(systemName: "chevron.up.chevron.down").font(.caption2) } }
         }.controlSize(.small)
-        .accessibilityLabel(compactMultipleButton ? "Multiple outputs for \(name)" : "Output for \(name), \(title)")
+        .accessibilityLabel("Output for \(name), \(title)")
         .popover(isPresented: $showing) {
             AudioRoutingPopover(name: name, preference: preference, devices: devices, multiple: false) {
                 apply($0); showing = false
@@ -175,26 +175,29 @@ struct AudioRoutingPopover: View {
     @State var multiple: Bool
     let apply: (AudioRoutePreference) -> Void
     let cancel: () -> Void
+    @State private var devicePage = 0
     @State private var draft: AudioRoutingDraft
 
     init(name: String, preference: AudioRoutePreference, devices: [AudioOutputDevice], multiple: Bool,
          apply: @escaping (AudioRoutePreference) -> Void, cancel: @escaping () -> Void) {
         self.name = name; self.preference = preference; self.devices = devices
-        self._multiple = State(initialValue: multiple); self.apply = apply; self.cancel = cancel
+        self._multiple = State(initialValue: { if case .devices = preference { return true }; return multiple }()); self.apply = apply; self.cancel = cancel
         self._draft = State(initialValue: AudioRoutingDraft(preference: preference))
     }
     var body: some View {
-        VStack(alignment: .leading, spacing: 14) {
-            Text(multiple ? "Multiple Outputs" : "Application Routing").font(.title3.weight(.semibold))
-            Text(name).foregroundStyle(.secondary)
+        VStack(alignment: .leading, spacing: 9) {
+            HStack { Text("Output Routing").font(.system(size: 12, weight: .semibold)); Spacer(); Text(name).font(.system(size: 11)).foregroundStyle(.secondary).lineLimit(1) }
+            HStack(spacing: 4) {
+                modeButton("Single", selected: !multiple) { multiple = false }
+                modeButton("Multi", selected: multiple) { multiple = true }
+            }.padding(3).background(Color.black.opacity(0.16), in: RoundedRectangle(cornerRadius: 9))
             Divider()
-            ScrollView {
-                VStack(alignment: .leading, spacing: 12) {
+            VStack(alignment: .leading, spacing: 8) {
                     if !multiple {
                         Button { apply(.systemDefault) } label: { Label("System Default", systemImage: preference == .systemDefault ? "largecircle.fill.circle" : "circle") }
                             .buttonStyle(.plain)
                     }
-                    ForEach(devices) { device in
+                    ForEach(Array(devices.dropFirst(devicePage * 5).prefix(5))) { device in
                         if multiple {
                             Toggle(device.name, isOn: Binding(get: { draft.selectedUIDs.contains(device.id) }, set: { selected in
                                 if selected { draft.selectedUIDs.insert(device.id) } else { draft.selectedUIDs.remove(device.id) }
@@ -203,7 +206,7 @@ struct AudioRoutingPopover: View {
                             Button { apply(.device(uid: device.id)) } label: { Label(device.name, systemImage: preference == .device(uid: device.id) ? "largecircle.fill.circle" : "circle") }.buttonStyle(.plain)
                         }
                     }
-                    ForEach(unavailableUIDs, id: \.self) { uid in
+                    ForEach(Array(unavailableUIDs.dropFirst(max(0, devicePage * 5 - devices.count)).prefix(max(0, min(5, (devicePage + 1) * 5 - devices.count)))), id: \.self) { uid in
                         if multiple {
                             Toggle("Saved output — unavailable", isOn: Binding(get: { draft.selectedUIDs.contains(uid) }, set: { selected in
                                 if !selected { draft.selectedUIDs.remove(uid) }
@@ -211,25 +214,56 @@ struct AudioRoutingPopover: View {
                         } else { Label("Saved output — unavailable", systemImage: "exclamationmark.triangle").foregroundStyle(.orange) }
                     }
                     if devices.isEmpty { Text("No connected output devices.").foregroundStyle(.secondary) }
-                }.frame(maxWidth: .infinity, alignment: .leading).padding(.vertical, 2)
-            }.frame(maxHeight: 230)
+            }.frame(maxWidth: .infinity, alignment: .leading).padding(.vertical, 2)
+            if routingPageCount > 1 {
+                HStack {
+                    Button("Previous") { devicePage = max(0, devicePage - 1) }.disabled(devicePage == 0)
+                    Spacer()
+                    Text("\(devicePage + 1) of \(routingPageCount)").font(.caption).foregroundStyle(.secondary)
+                    Spacer()
+                    Button("Next") { devicePage = min(routingPageCount - 1, devicePage + 1) }.disabled(devicePage == routingPageCount - 1)
+                }.buttonStyle(.plain)
+            }
             Divider()
             if multiple {
-                Label("Outputs may have different audible latency.", systemImage: "exclamationmark.triangle").foregroundStyle(.orange)
-                Label("Changing membership may briefly interrupt this app.", systemImage: "info.circle").foregroundStyle(.secondary)
+                Label("Outputs may differ in latency.", systemImage: "info.circle").font(.system(size: 10)).foregroundStyle(.secondary)
+                    .help("Changing outputs may briefly interrupt playback.")
                 HStack {
                     Spacer(); Button("Cancel", action: cancel).keyboardShortcut(.cancelAction)
                     Button("Apply") { if let preference = draft.preference { apply(preference) } }
-                        .keyboardShortcut(.defaultAction).buttonStyle(.borderedProminent).disabled(draft.preference == nil)
+                        .keyboardShortcut(.defaultAction).buttonStyle(.plain).disabled(draft.preference == nil)
                 }
             } else {
                 Label("System Default follows the output currently selected in macOS Sound.", systemImage: "info.circle").foregroundStyle(.secondary)
-                Button("Select Multiple Outputs…") { multiple = true }
             }
-        }.font(.callout).padding(20).frame(width: 320).background(SubmixColor.panelBackground).tint(.blue)
+        }.font(.system(size: 11)).padding(12).frame(width: 270).background(SubmixColor.panelBackground).tint(Color(red: 0.54, green: 0.65, blue: 1)).focusEffectDisabled()
     }
+    private func modeButton(_ title: String, selected: Bool, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Text(title).font(.system(size: 12, weight: .semibold))
+                .frame(maxWidth: .infinity).padding(.vertical, 6)
+                .background(selected ? Color.white.opacity(0.1) : .clear, in: RoundedRectangle(cornerRadius: 7))
+                .contentShape(Rectangle())
+        }.buttonStyle(RoutingModeStyle()).accessibilityValue(selected ? "Selected" : "")
+    }
+    private var routingPageCount: Int { max(1, (devices.count + unavailableUIDs.count + 4) / 5) }
     private var unavailableUIDs: [String] {
         let connected = Set(devices.map(\.id))
         return AudioRoutingDraft(preference: preference).selectedUIDs.subtracting(connected).sorted()
+    }
+}
+
+private struct RoutingModeStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View { LabelView(configuration: configuration) }
+    private struct LabelView: View {
+        let configuration: ButtonStyleConfiguration
+        @State private var hovered = false
+        var body: some View {
+            configuration.label
+                .background(Color.white.opacity(hovered ? 0.06 : 0), in: RoundedRectangle(cornerRadius: 7))
+                .opacity(configuration.isPressed ? 0.7 : 1)
+                .onHover { hovered = $0 }
+                .animation(.easeOut(duration: 0.15), value: hovered)
+        }
     }
 }

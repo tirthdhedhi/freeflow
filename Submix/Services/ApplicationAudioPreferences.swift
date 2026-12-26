@@ -12,6 +12,9 @@ final class ApplicationAudioPreferences: ObservableObject {
         var applicationPath: String?
         var isPinned: Bool?
         var isIgnored: Bool?
+        var boost: Int? = nil
+        var equalizerEnabled: Bool? = nil
+        var equalizer: [Double]? = nil
         var gain: Double
         var isMuted: Bool
         /// nil means follow the current system default, not a remembered default device.
@@ -19,8 +22,13 @@ final class ApplicationAudioPreferences: ObservableObject {
         var preferredDeviceUIDs: [String]? = nil
 
         var controls: ApplicationAudioControls {
-            ApplicationAudioControls(
-                gain: gain.isFinite ? min(max(gain, 0), 1) : 1,
+            let legacyBoost = gain.isFinite ? min(4, max(1, Int(ceil(min(4, max(0, gain)))))) : 1
+            let multiplier = min(4, max(1, boost ?? legacyBoost))
+            return ApplicationAudioControls(
+                boost: multiplier,
+                equalizerEnabled: equalizerEnabled ?? true,
+                equalizer: equalizer ?? Array(repeating: 0, count: 10),
+                gain: gain.isFinite ? min(max(gain / Double(boost == nil ? multiplier : 1), 0), 1) : 1,
                 isMuted: isMuted,
                 routePreference: preferredDeviceUIDs.flatMap { $0.isEmpty ? nil : .devices(uids: $0) } ?? preferredDeviceUID.map { .device(uid: $0) } ?? .systemDefault
             )
@@ -114,6 +122,9 @@ final class ApplicationAudioPreferences: ObservableObject {
         case let .device(value): uid = value
         }
         var entry = entries[identity] ?? Entry(gain: 1, isMuted: false, preferredDeviceUID: nil)
+        entry.boost = controls.boost
+        entry.equalizerEnabled = controls.equalizerEnabled
+        entry.equalizer = controls.equalizer
         entry.gain = controls.gain
         entry.isMuted = controls.isMuted
         entry.preferredDeviceUID = uid

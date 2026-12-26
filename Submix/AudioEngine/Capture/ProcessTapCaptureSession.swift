@@ -20,7 +20,7 @@ final class ProcessTapCaptureSession {
         stop()
     }
 
-    func start(selection: AudioCaptureSelection, initialGain: Double = 1, muted: Bool = false, outputVolumes: [String: Double] = [:]) throws {
+    func start(selection: AudioCaptureSelection, equalizer: [Double] = Array(repeating: 0, count: 10), initialGain: Double = 1, muted: Bool = false, outputVolumes: [String: Double] = [:]) throws {
         guard !started,
               selection.processObjectID != kAudioObjectUnknown,
               !selection.outputDeviceUID.isEmpty
@@ -45,6 +45,7 @@ final class ProcessTapCaptureSession {
             guard let gainProcessor = RealtimeGainProcessor(format: format, initialGain: muted ? 0 : initialGain) else {
                 throw AudioCaptureFailure.unsupportedFormat
             }
+            gainProcessor.setEqualizer(equalizer, sampleRate: format.mSampleRate)
             self.gainProcessor = gainProcessor
             let allDevices: [AudioObjectID] = try CoreAudioPropertyReader.array(
                 objectID: AudioObjectID(kAudioObjectSystemObject), selector: kAudioHardwarePropertyDevices)
@@ -100,6 +101,9 @@ final class ProcessTapCaptureSession {
         outputChannelMap.removeAll()
     }
 
+    func setEqualizer(_ bands: [Double]) {
+        gainProcessor?.setEqualizer(bands, sampleRate: format.mSampleRate)
+    }
     func setGain(_ gain: Double, muted: Bool) {
         gainProcessor?.setGain(gain, muted: muted)
     }
@@ -126,9 +130,12 @@ final class ProcessTapCaptureSession {
             kAudioAggregateDeviceNameKey: "Submix Private Capture",
             kAudioAggregateDeviceUIDKey: "dev.tirthdhedhi.submix.capture.\(UUID().uuidString)",
             kAudioAggregateDeviceIsPrivateKey: true,
-            kAudioAggregateDeviceIsStackedKey: !additionalUIDs.isEmpty,
+            // The render callback fans out into each device's channel range.
+            // Preserve those ranges instead of collapsing them into stacked stereo.
+            kAudioAggregateDeviceIsStackedKey: false,
             kAudioAggregateDeviceTapAutoStartKey: false,
             kAudioAggregateDeviceMainSubDeviceKey: outputDeviceUID,
+            kAudioAggregateDeviceClockDeviceKey: outputDeviceUID,
             kAudioAggregateDeviceSubDeviceListKey: ([outputDeviceUID] + additionalUIDs).enumerated().map { index, uid in
                 [kAudioSubDeviceUIDKey: uid,
                  kAudioSubDeviceDriftCompensationKey: index != 0,

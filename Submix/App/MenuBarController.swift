@@ -34,6 +34,10 @@ final class MenuBarController: NSObject, NSWindowDelegate {
         )
 
         super.init()
+        if UserDefaults.standard.integer(forKey: "submixLogoRevision") < 1 {
+            UserDefaults.standard.set("submix", forKey: "menuBarSymbol")
+            UserDefaults.standard.set(1, forKey: "submixLogoRevision")
+        }
         configureStatusItem()
         hostingView.rootView = MenuBarContentView(discoveryStore: discoveryStore, captureStore: captureStore,
             availableHeight: (NSScreen.main?.visibleFrame.height ?? 900) - 16,
@@ -47,6 +51,9 @@ final class MenuBarController: NSObject, NSWindowDelegate {
             })
         configurePanel(hostingView: hostingView, contentSize: contentSize)
         observeDiscoveryContent()
+        NotificationCenter.default.publisher(for: UserDefaults.didChangeNotification).sink { [weak self] _ in
+            MainActor.assumeIsolated { self?.updateStatusSymbol() }
+        }.store(in: &cancellables)
         if CommandLine.arguments.contains("--status-diagnostics") {
             DispatchQueue.main.asyncAfter(deadline: .now() + 1) { [weak self] in
                 guard let self else { return }
@@ -69,14 +76,35 @@ final class MenuBarController: NSObject, NSWindowDelegate {
         guard let button = statusItem.button else { return }
         statusItem.autosaveName = "Submix.MenuBar"
         statusItem.isVisible = true
-        button.image = nil
-        button.title = "SM"
-        button.imagePosition = .noImage
+        updateStatusSymbol()
         button.toolTip = "Submix — application audio controls"
         button.setAccessibilityLabel("Submix")
         button.target = self
         button.action = #selector(togglePanel)
         button.sendAction(on: [.leftMouseUp])
+    }
+
+    private func updateStatusSymbol() {
+        let symbol = UserDefaults.standard.string(forKey: "menuBarSymbol") ?? "submix"
+        statusItem.button?.title = ""
+        if symbol == "submix" {
+            statusItem.button?.image = NSImage(size: NSSize(width: 18, height: 18), flipped: false) { _ in
+                NSColor.labelColor.setStroke()
+                NSColor.labelColor.setFill()
+                for (index, y) in [11.0, 6.0, 10.0].enumerated() {
+                    let x = 4.0 + Double(index) * 5.0
+                    let path = NSBezierPath()
+                    path.move(to: NSPoint(x: x, y: 3)); path.line(to: NSPoint(x: x, y: 15))
+                    path.lineWidth = 1.3; path.lineCapStyle = .round; path.stroke()
+                    NSBezierPath(roundedRect: NSRect(x: x - 2.1, y: y - 1.4, width: 4.2, height: 2.8), xRadius: 0.8, yRadius: 0.8).fill()
+                }
+                return true
+            }
+        } else {
+            statusItem.button?.image = NSImage(systemSymbolName: symbol, accessibilityDescription: "Submix")
+        }
+        statusItem.button?.image?.isTemplate = true
+        statusItem.button?.imagePosition = .imageOnly
     }
 
     private func configurePanel(hostingView: NSHostingView<MenuBarContentView>, contentSize: NSSize) {
