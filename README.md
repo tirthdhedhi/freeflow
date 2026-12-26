@@ -34,23 +34,21 @@ Submix brings your device controls, app volumes, routing, and EQ into one compac
 
 ## Install
 
-**Submix 0.6.0 Beta is available**, build 15.
+**Submix 0.6.0 Beta · macOS 15+ · Apple Silicon**
 
-Download the **DMG** from [GitHub Releases](https://github.com/tirthdhedhi/submix/releases):
-
-1. Open the disk image and drag **Submix** to **Applications**.
-2. Eject the installer, then launch Submix from Applications.
-3. Look for the **three-fader icon** in your menu bar.
-
-> The initial beta is **not notarized**. macOS may block its first launch. If you trust the download, follow the per-app **Open Anyway** instructions in the [installation guide](docs/INSTALLATION.md). No paid account is needed to use Submix.
-
-**Requirements:** macOS 15 or later, Apple Silicon. Install through the [Submix Homebrew tap](https://github.com/tirthdhedhi/homebrew-submix):
+### Homebrew
 
 ```sh
 brew install --cask tirthdhedhi/submix/submix
 ```
 
-If Homebrew asks for explicit trust, run `brew trust --cask tirthdhedhi/submix/submix` and retry. Homebrew installation does not provide notarization.
+This single command adds the project's package source as needed and installs Submix. No separate `brew tap` step is required. If your Homebrew version requests explicit trust, run `brew trust --cask tirthdhedhi/submix/submix` and repeat the install.
+
+### DMG download
+
+Download the **DMG** from [GitHub Releases](https://github.com/tirthdhedhi/submix/releases/tag/v0.6.0-beta.1), open it, and drag **Submix** to **Applications**. Eject the installer, then launch Submix from Applications. Look for the **three-fader icon** in your menu bar.
+
+> This beta is **not notarized**, including when installed through Homebrew. macOS may block its first launch. If you trust the download, follow the per-app **Open Anyway** instructions in the [installation guide](docs/INSTALLATION.md). No paid account is needed to use Submix.
 
 ## Quick start
 
