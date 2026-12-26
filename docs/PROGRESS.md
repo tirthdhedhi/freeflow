@@ -133,3 +133,8 @@ Debug automated tests and optimized Release build passed on 2026-12-26. `scripts
 ## Public-repository documentation preparation
 
 GPL-3.0-only selected by the owner. Added the full license, installation/user/contributor/security guides, issue/PR templates, and documentation index. Corrected the automation scheme and documented the chosen ad-hoc/non-notarized beta route. Homebrew remains planned, not published. Repository visibility stays private until the owner changes it.
+
+
+## Branded DMG candidate
+
+Created Submix-0.6.0-15.dmg using the Release app, built-in hdiutil, and a Finder-authored drag-to-install layout. Disk-image verification and SHA-256 passed. Read-only remount verified the embedded app signature, Applications symlink, .DS_Store, branded background, Install.txt and included GPL license. Candidate copied to the maintainer Desktop for review. It remains ad-hoc signed/not notarized; downloaded-artifact first launch and public release remain pending.

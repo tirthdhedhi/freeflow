@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased — DMG packaging
+
+- Added a reproducible branded drag-to-Applications DMG with installation instructions, included GPL license, and SHA-256 checksum.
+- Selected DMG as the public installer format; no notarization or publication is implied.
+
+
 ## Unreleased — accepted feature batch (2026-12-26)
 
 - Applied approved Submix three-fader branding to app icons, default menu-bar icon, popup header, About, README, and reusable SVG/PNG release assets.

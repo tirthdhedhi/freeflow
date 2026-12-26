@@ -51,3 +51,6 @@ See [testing](docs/TESTING.md), [architecture](docs/ARCHITECTURE.md), [privacy](
 - [Brand assets](design/README.md)
 
 Homebrew installation is planned, not yet available. GPL-3.0-only applies to this project's code and original artwork; preserve applicable third-party notices if dependencies are added. See [LICENSE](LICENSE) for the full license terms. Historical development notes are retained and clearly identified in the documentation.
+
+
+The selected public installer format is a branded DMG, with drag-to-Applications layout, Install.txt, included GPL license, and SHA-256 checksum. The package remains not notarized. Homebrew can reference this same versioned DMG after publication.

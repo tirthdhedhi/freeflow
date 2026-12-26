@@ -3,16 +3,16 @@
 ## Requirements
 
 - macOS 15 or newer on Apple Silicon (arm64).
-- A release ZIP containing Submix.app, or Xcode to build locally.
+- A release DMG containing Submix.app, or Xcode to build locally.
 - Intel Macs are not supported by the current build configuration.
 
 ## Release downloads
 
-Download from this repository's GitHub Releases **when a release is published**. Do not use a development ZIP as proof of a public release. Extract the archive, move Submix.app to Applications, then open it. Submix is a menu-bar app and does not normally show a Dock icon. The default menu-bar mark is three faders.
+Download the DMG from this repository's GitHub Releases **when a release is published**. Open the disk image and drag Submix to the Applications shortcut. Eject the image, then open Submix from Applications. The disk image includes Install.txt with first-launch instructions. A local candidate does not mean a public release exists. Submix is a menu-bar app and does not normally show a Dock icon. The default menu-bar mark is three faders.
 
 The current release route is an ad-hoc-signed, non-notarized public beta, without paid Developer ID membership. macOS may block a downloaded app on first launch. Only if you trust the source, use the per-app **Open Anyway** control in System Settings → Privacy & Security after attempting to launch it. Managed Macs may disallow exceptions. Do not disable Gatekeeper globally or use quarantine-removal scripts. See Apple's instructions: https://support.apple.com/en-us/102445.
 
-If a checksum accompanies the archive, run `shasum -a 256` on your download and compare it with the release's published SHA-256 value.
+If a checksum accompanies the archive, run `shasum -a 256` on your DMG download and compare it with the release's published SHA-256 value.
 
 ## Permissions
 

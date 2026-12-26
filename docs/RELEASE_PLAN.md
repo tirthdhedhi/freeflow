@@ -12,7 +12,7 @@ The non-notarized beta route is selected. Steps referring to Developer ID/notari
 2. Choose a public-beta or stable release and its version; increment the build and keep Xcode settings, Info.plist, changelog, package name, and release notes consistent.
 3. Run the automated suite and an optimized Release build from that exact commit. Repeat a short audio smoke test because the owner acceptance was on development builds.
 4. Check Developer ID availability and an existing notary Keychain profile. Use `docs/DISTRIBUTION.md` and `scripts/package-release.sh`; do not put credentials in Git. Ad-hoc development signing is not equivalent to notarized distribution.
-5. Package, notarize, staple, and verify the final app. Produce a ZIP and checksum. Decide separately whether a DMG is wanted; the existing workflow packages a ZIP.
+5. Package, notarize, staple, and verify the final app. Produce a ZIP and checksum. Use the selected branded DMG; ZIP output is optional.
 6. Install the downloaded/quarantined artifact into Applications on a clean account or another Mac. Check first-launch audio permission, Bluetooth permission, Accessibility opt-in, menu-bar presence, settings focus, login behavior, quit/relaunch, and saved settings.
 7. Prepare a GitHub Release with requirements, installation steps, permissions, screenshots, limitations, checksum, and support links. Review the concrete artifact and release text before publication.
 8. Publish the chosen commit/tag and release, verify downloads and the in-app Check for Updates response, and retain the previous working artifact for rollback.
@@ -33,7 +33,7 @@ Per-app volume/mute and independent 1x–4x boost; single/multi-device routing; 
 
 ## Planning decisions
 
-Choose beta versus stable version, Developer ID/notary availability, ZIP versus optional DMG, and whether to publish from the existing GitHub repository. These are planning inputs, not completed release actions.
+Choose beta versus stable version, Developer ID/notary availability, DMG distribution, and whether to publish from the existing GitHub repository. These are planning inputs, not completed release actions.
 
 
 ## Build 15 candidate validation
@@ -43,4 +43,7 @@ Debug automated tests and optimized Release build passed on 2026-12-26. `scripts
 
 ## Current distribution decision — 2026-12-26
 
-The maintainer does not currently have paid Apple Developer Program membership. Prepare the first public beta as an ad-hoc-signed, non-notarized ZIP with a checksum and explicit first-launch instructions. Developer ID signing/notarization is a future upgrade, not a prerequisite for this beta route. Downloaded-artifact launch still needs checking. A custom Homebrew tap is planned only after a release asset is published; it is not currently available. License: GPL-3.0-only.
+The maintainer does not currently have paid Apple Developer Program membership. Prepare the first public beta as an ad-hoc-signed, non-notarized DMG with a checksum and explicit first-launch instructions. Developer ID signing/notarization is a future upgrade, not a prerequisite for this beta route. Downloaded-artifact launch still needs checking. A custom Homebrew tap is planned only after a release asset is published; it is not currently available. License: GPL-3.0-only.
+
+
+The selected public installer format is a branded DMG, with drag-to-Applications layout, Install.txt, included GPL license, and SHA-256 checksum. The package remains not notarized. Homebrew can reference this same versioned DMG after publication.

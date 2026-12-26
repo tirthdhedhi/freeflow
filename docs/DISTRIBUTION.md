@@ -20,3 +20,17 @@ Submix logo refresh: `design/submix-logo.svg` is the scalable three-fader mark. 
 ## Current distribution decision — 2026-12-26
 
 The maintainer does not currently have paid Apple Developer Program membership. Prepare the first public beta as an ad-hoc-signed, non-notarized ZIP with a checksum and explicit first-launch instructions. Developer ID signing/notarization is a future upgrade, not a prerequisite for this beta route. Downloaded-artifact launch still needs checking. A custom Homebrew tap is planned only after a release asset is published; it is not currently available. License: GPL-3.0-only.
+
+
+## Branded DMG (selected distribution format)
+
+The maintainer selected a DMG for public distribution. A disk image does not require paid Apple membership and does not confer notarization.
+
+```sh
+scripts/package-release.sh /tmp/submix-distribution
+scripts/create-dmg.sh /tmp/submix-distribution/build/Build/Products/Release/Submix.app /tmp/submix-distribution
+```
+
+`create-dmg.sh` uses built-in AppKit, Finder and hdiutil. Finder automation may require local authorization. It creates a charcoal/periwinkle background, positions Submix and the Applications shortcut, includes Install.txt and the GPL license, converts to a compressed read-only image, verifies the image, and emits a SHA-256 file with a relative filename. Work volumes are detached on exit. The standalone script verifies the app signature before copying it; signing/notarizing the app remains separate. To distribute a future notarized image, add the appropriate Developer ID/notary steps and verify the resulting artifact rather than relabeling this ad-hoc DMG.
+
+Final acceptance should mount the finished DMG, verify its app signature and Applications link, copy to Applications, eject, and launch the copied app. The local DMG layout/integrity check does not substitute for checking first launch of a browser-downloaded artifact.
