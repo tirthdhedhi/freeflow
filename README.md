@@ -4,7 +4,7 @@
 
 <h1 align="center">Submix</h1>
 
-<p align="center"><strong>Your apps. Your speakers. Your mix.</strong></p>
+<p align="center"><strong>Every sound. Your control.</strong></p>
 
 <p align="center">
   Control each app’s volume, send audio to one or multiple outputs, and shape your sound with EQ.<br />
