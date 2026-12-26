@@ -1,56 +1,157 @@
-<p align="center"><img src="design/submix-logo-1024.png" width="128" alt="Submix three-fader logo"></p>
+<p align="center">
+  <img src="design/submix-logo-1024.png" width="140" alt="Submix logo" />
+</p>
 
-# Submix
+<h1 align="center">Submix</h1>
 
-A native macOS menu-bar mixer for controlling application audio. Requires macOS 15 or later on Apple Silicon.
+<p align="center"><strong>Your apps. Your speakers. Your mix.</strong></p>
 
-The current working build is **0.6.0 (15)**. Source is licensed under [GPL-3.0-only](LICENSE). The owner has repeatedly tested the current app and confirmed it works well. Release preparation is in progress. The planned public-beta package is ad-hoc signed and **not notarized**; no public release or final downloaded-installer acceptance is claimed yet.
+<p align="center">
+  Control each app’s volume, send audio to one or multiple outputs, and shape your sound with EQ.<br />
+  A native macOS mixer, right in your menu bar. Free and open source.
+</p>
 
-## Using Submix
+<p align="center">
+  <img src="https://img.shields.io/badge/macOS-15%2B-292d3e?style=flat-square&amp;logo=apple&amp;logoColor=white" alt="macOS 15 or later" />
+  <img src="https://img.shields.io/badge/Apple_Silicon-arm64-292d3e?style=flat-square" alt="Apple Silicon" />
+  <a href="LICENSE"><img src="https://img.shields.io/badge/License-GPLv3-8aa6ff?style=flat-square" alt="GPL v3 license" /></a>
+  <a href="https://github.com/tirthdhedhi/freeflow/actions/workflows/macos.yml"><img src="https://github.com/tirthdhedhi/freeflow/actions/workflows/macos.yml/badge.svg" alt="macOS build and tests" /></a>
+</p>
 
-- Open the menu-bar icon for the mixer. Choose speakers or microphones using the header switcher.
-- Adjust per-app volume and mute. Device rows track hardware volume changes, including changes made outside Submix.
-- Click an application's output icon for **Single** or **Multi** routing. Multi requires selecting devices and clicking Apply; Cancel preserves the current route.
-- Use the **1×–4×** selector for boost independently of the 0–100% app slider.
-- Click the EQ icon beside an app's route to expand ten vertical bands. Choose Flat, Bass, Voice, or Warm; use the EQ switch to bypass without losing the curve.
-- Import a local GraphicEQ text profile from the EQ panel for approximate ten-band headphone correction. Correction is per app, not automatically per headphone. ParametricEQ files and an online profile catalog are not supported.
-- Click **Edit** to hide/show devices or apps, pin apps, and drag speakers or microphones into priority order. Automatic selection is optional in Audio settings. Device Discovery at the bottom of Edit contains paired Bluetooth connection controls; use Refresh to discover paired devices.
-- The gear opens Settings in front. General includes login, meters, theme, density, icon style, and reset. Shortcuts supports recorded combinations and optional media keys with Accessibility permission. Volume shortcuts/media keys display a temporary HUD.
+<p align="center">
+  <a href="https://github.com/tirthdhedhi/freeflow/releases"><strong>macOS downloads</strong></a> ·
+  <a href="docs/USER_GUIDE.md">User guide</a> ·
+  <a href="https://github.com/tirthdhedhi/freeflow/issues">Report an issue</a>
+</p>
 
-Boost and EQ use a hard peak ceiling. Heavy boost can distort loud material; begin with low hardware volume. Bluetooth and wired outputs can have different audible latency.
+---
 
-## Keyboard
+## A little more control over what you hear
 
-With the popup focused, Up/Down selects rows, Left/Right adjusts volume, M mutes, Tab changes input/output, and Escape dismisses. Large device/app lists use pages rather than scrolling. Shortcut volume-up unmutes the target app.
+Keep music quiet while a call stays clear. Send one app to your headphones and another to your speakers. Play through AirPods and MacBook speakers together. Adjust the mix without hunting through individual apps.
 
-## Permissions and privacy
+Submix brings your device controls, app volumes, routing, and EQ into one compact panel—with aligned sliders, larger click targets, and an interface that stays out of your way.
 
-System-audio permission enables processing of application output. Accessibility is needed only for optional media-key interception. Bluetooth access is requested when using Bluetooth discovery. Microphone controls change hardware settings; Submix does not capture microphone audio. Audio stays in transient local buffers and is never recorded or uploaded. Update checks contact GitHub only when requested.
+## Install
 
-## Build and test
+**The first Submix public beta is being prepared.** The local candidate is **0.6.0, build 15**. A public installer has not been published yet.
+
+When available, download the **DMG** from [GitHub Releases](https://github.com/tirthdhedhi/freeflow/releases):
+
+1. Open the disk image and drag **Submix** to **Applications**.
+2. Eject the installer, then launch Submix from Applications.
+3. Look for the **three-fader icon** in your menu bar.
+
+> The initial beta is **not notarized**. macOS may block its first launch. If you trust the download, follow the per-app **Open Anyway** instructions in the [installation guide](docs/INSTALLATION.md). No paid account is needed to use Submix.
+
+**Requirements:** macOS 15 or later, Apple Silicon. Homebrew support is planned; no Submix tap is published yet.
+
+## Quick start
+
+1. Open the mixer and allow system-audio access when prompted.
+2. Start playback in an app. Adjust its slider or click mute.
+3. Click its **device icon** to select **Single** or **Multi** output.
+4. Use **1×–4×** for boost, or expand **EQ** beside the route label.
+5. Open **Edit** to pin apps, hide items, or drag devices into your preferred order.
+
+**Tip:** Enable **Automatic Device Selection** in Audio settings to use your saved speaker and microphone priorities as devices become available.
+
+## Features
+
+### Volume, without the juggling
+
+- **Independent app volume and mute.** Balance each app without changing the others.
+- **Separate boost control.** Choose 1×, 2×, 3×, or 4× while keeping the volume slider at 0–100%.
+- **Saved controls.** Keep volume, mute, boost, routing, and EQ choices across restarts.
+- **Live device levels.** Speaker and microphone rows refresh when hardware volume changes outside Submix.
+- **Pinned apps.** Keep inactive apps visible and ready. Hide other apps without erasing their settings.
+
+### One output—or several
+
+- **Single routing.** Send an app to a specific output or follow the system default.
+- **Multi routing.** Select multiple outputs, then Apply. Cancel leaves your current route alone.
+- **Device priorities.** Drag speaker and microphone rows in Edit to define automatic selection order.
+- **Reconnect recovery.** Retain saved route intent when a selected output temporarily disappears.
+- **Paired Bluetooth controls.** Connect or disconnect paired audio devices from Device Discovery at the bottom of Edit.
+
+### Shape your sound
+
+- **Inline ten-band EQ.** Expand the app row and adjust vertical frequency sliders.
+- **Four presets.** Start with Flat, Bass, Voice, or Warm, then fine-tune the bands.
+- **EQ bypass.** Compare with the original sound without losing your curve.
+- **Local headphone-profile import.** Load GraphicEQ text and approximate its correction at ten bands.
+- **Peak protection.** A hard ceiling bounds boosted/EQ output. Heavy boosting can still distort; start with low device volume.
+
+Imported correction is saved **per app**. It is not automatic per-headphone correction, and there is no online profile catalog or ParametricEQ importer. Different output devices can have audible latency differences.
+
+### Keep your hands on the keyboard
+
+Record your own combinations for **Volume Up**, **Volume Down**, **Mute App**, and **Toggle Panel**. Duplicate assignments are rejected, Escape cancels recording, and the clear button removes an assignment immediately.
+
+Optional **media-key control** targets the audible app and displays a temporary volume HUD. Volume-up unmutes the target app. Configure the volume step in Settings → Shortcuts.
+
+| Key in the popup | Action |
+| --- | --- |
+| ↑ / ↓ | Select a row |
+| ← / → | Adjust its volume |
+| M | Toggle mute |
+| Tab | Switch speaker/microphone view |
+| Escape | Dismiss the popup |
+
+### Make it feel at home
+
+Choose **System, Light, or Dark** appearance, **Compact, Comfortable, or Spacious** density, and a menu-bar icon style. Settings opens directly in front. Controls use subtle hover feedback and borderless selection; long device/app lists use pages instead of scrolling.
+
+## Local audio. Explicit permissions.
+
+Submix processes audio on your Mac in transient buffers. It does not record audio to disk or upload it.
+
+| Permission | Used for |
+| --- | --- |
+| System audio | Processing application output |
+| Accessibility — optional | Intercepting hardware media keys |
+| Bluetooth — optional | Discovering and connecting already-paired audio devices |
+
+The microphone view changes hardware selection and supported input levels. **Submix does not capture microphone audio.** Update checks contact GitHub only when you request them, and installation is manual. Read the [privacy documentation](docs/PRIVACY.md) for details.
+
+## Build from source
+
+Use Xcode with Swift 6 and a compatible macOS SDK. Clone this repository, then run:
 
 ```sh
-xcodebuild -project Submix.xcodeproj -scheme Submix -configuration Debug -derivedDataPath /tmp/submix-preview-ui build
-xcodebuild -project Submix.xcodeproj -scheme Submix -configuration Debug -derivedDataPath /tmp/submix-preview-ui test
-open /tmp/submix-preview-ui/Build/Products/Debug/Submix.app
+git clone https://github.com/tirthdhedhi/freeflow.git
+cd freeflow
+xcodebuild -project Submix.xcodeproj -scheme Submix \
+  -configuration Debug -derivedDataPath /tmp/submix-dev build
+open /tmp/submix-dev/Build/Products/Debug/Submix.app
 ```
 
-See [testing](docs/TESTING.md), [architecture](docs/ARCHITECTURE.md), [privacy](docs/PRIVACY.md), and the [release plan](docs/RELEASE_PLAN.md). Earlier FreeFlow release tags are historical and do not represent a finalized Submix release.
+Run the automated suite:
 
+```sh
+xcodebuild -project Submix.xcodeproj -scheme Submix \
+  -configuration Debug -derivedDataPath /tmp/submix-dev test
+```
+
+The repository retains its original `freeflow` URL; the app, bundle identity, branding, and URL scheme are **Submix**. Historical release tags do not represent the current Submix beta.
 
 ## Documentation
 
-- [Installation, permissions and updates](docs/INSTALLATION.md)
-- [User guide](docs/USER_GUIDE.md)
-- [Troubleshooting and support](docs/SUPPORT.md)
-- [Privacy](docs/PRIVACY.md)
-- [Automation](docs/AUTOMATION.md)
-- [Contributing](CONTRIBUTING.md) and [security reporting](SECURITY.md)
-- [Architecture](docs/ARCHITECTURE.md), [validation](docs/TESTING.md), and [changelog](CHANGELOG.md)
-- [Release preparation](docs/RELEASE_PLAN.md) and [candidate notes](docs/RELEASE_NOTES.md)
-- [Brand assets](design/README.md)
+| For users | For contributors |
+| --- | --- |
+| [Installation and updates](docs/INSTALLATION.md) | [Contributing](CONTRIBUTING.md) |
+| [User guide](docs/USER_GUIDE.md) | [Architecture](docs/ARCHITECTURE.md) |
+| [Troubleshooting](docs/SUPPORT.md) | [Testing and validation](docs/TESTING.md) |
+| [URL automation](docs/AUTOMATION.md) | [Distribution and DMG packaging](docs/DISTRIBUTION.md) |
+| [Privacy](docs/PRIVACY.md) | [Release plan](docs/RELEASE_PLAN.md) |
+| [Changelog](CHANGELOG.md) | [Brand assets](design/README.md) |
 
-Homebrew installation is planned, not yet available. GPL-3.0-only applies to this project's code and original artwork; preserve applicable third-party notices if dependencies are added. See [LICENSE](LICENSE) for the full license terms. Historical development notes are retained and clearly identified in the documentation.
+## Contribute or get help
 
+Found a bug? [Open an issue](https://github.com/tirthdhedhi/freeflow/issues/new/choose) with your macOS version, Submix build, audio setup, and reproduction steps. Please leave out private identifiers and recorded audio.
 
-The selected public installer format is a branded DMG, with drag-to-Applications layout, Install.txt, included GPL license, and SHA-256 checksum. The package remains not notarized. Homebrew can reference this same versioned DMG after publication.
+Contributions are welcome—see [CONTRIBUTING.md](CONTRIBUTING.md). For sensitive reports, follow [SECURITY.md](SECURITY.md).
+
+## License
+
+Submix is free and open source under **[GNU GPL v3.0 only](LICENSE)**. Contributions are distributed under the same license.
