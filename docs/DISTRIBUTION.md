@@ -37,3 +37,6 @@ Final acceptance should mount the finished DMG, verify its app signature and App
 
 
 Installer layout refinement: the volume root contains only Submix.app and the Applications shortcut (plus Finder metadata), preventing exposed support folders when Show Hidden Files is enabled. Background, installation text and GPL license are embedded in the staged app resources, then that staged app is re-signed and verified. The DMG builder currently supports the ad-hoc beta workflow; it explicitly refuses an existing notarization-profile flow because modifying app resources would invalidate an earlier notarization. Do not use it to wrap an already-notarized app without changing the signing/notarization sequence.
+
+
+Retina installer revision: the background is now a multi-resolution TIFF with 720×440 at 1x and 1440×880 at 2x, both representing the same 720×440-point layout. Icon backing boxes were removed at the maintainer’s request; the volume remains a simple app-to-Applications layout.
