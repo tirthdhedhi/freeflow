@@ -128,3 +128,8 @@ Build 14: Edit mode lists hidden and visible outputs together and saved apps wit
 ## Build 15 candidate validation
 
 Debug automated tests and optimized Release build passed on 2026-12-26. `scripts/package-release.sh` produced `Submix-0.6.0-15.zip`; its SHA-256 checksum verified. Code-signature verification passed with ad-hoc signing (`TeamIdentifier` unset), which is not Developer ID distribution signing. No valid signing identities were found in the current keychain check. Publication, tags, notarization and clean-installed final-artifact validation remain pending.
+
+
+## Public-repository documentation preparation
+
+GPL-3.0-only selected by the owner. Added the full license, installation/user/contributor/security guides, issue/PR templates, and documentation index. Corrected the automation scheme and documented the chosen ad-hoc/non-notarized beta route. Homebrew remains planned, not published. Repository visibility stays private until the owner changes it.

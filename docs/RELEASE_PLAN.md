@@ -6,6 +6,8 @@ On 2026-12-26 the owner confirmed repeated testing and satisfactory behavior of 
 
 ## Release sequence
 
+The non-notarized beta route is selected. Steps referring to Developer ID/notarization apply only to a future signed release; for this beta, retain ad-hoc signing, verify the checksum, and provide the per-app first-launch instructions.
+
 1. Review the accumulated source changes, preserve unrelated work, and commit a coherent baseline. Confirm the target branch and remote. Resolve CI failures before publication.
 2. Choose a public-beta or stable release and its version; increment the build and keep Xcode settings, Info.plist, changelog, package name, and release notes consistent.
 3. Run the automated suite and an optimized Release build from that exact commit. Repeat a short audio smoke test because the owner acceptance was on development builds.
@@ -37,3 +39,8 @@ Choose beta versus stable version, Developer ID/notary availability, ZIP versus 
 ## Build 15 candidate validation
 
 Debug automated tests and optimized Release build passed on 2026-12-26. `scripts/package-release.sh` produced `Submix-0.6.0-15.zip`; its SHA-256 checksum verified. Code-signature verification passed with ad-hoc signing (`TeamIdentifier` unset), which is not Developer ID distribution signing. No valid signing identities were found in the current keychain check. Publication, tags, notarization and clean-installed final-artifact validation remain pending.
+
+
+## Current distribution decision — 2026-12-26
+
+The maintainer does not currently have paid Apple Developer Program membership. Prepare the first public beta as an ad-hoc-signed, non-notarized ZIP with a checksum and explicit first-launch instructions. Developer ID signing/notarization is a future upgrade, not a prerequisite for this beta route. Downloaded-artifact launch still needs checking. A custom Homebrew tap is planned only after a release asset is published; it is not currently available. License: GPL-3.0-only.

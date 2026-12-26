@@ -4,7 +4,7 @@
 
 A native macOS menu-bar mixer for controlling application audio. Requires macOS 15 or later on Apple Silicon.
 
-The current working build is **0.6.0 (15)**. The owner has repeatedly tested the current app and confirmed it works well. Release preparation is next; no public release, signing, notarization, or installer acceptance is claimed yet.
+The current working build is **0.6.0 (15)**. Source is licensed under [GPL-3.0-only](LICENSE). The owner has repeatedly tested the current app and confirmed it works well. Release preparation is in progress. The planned public-beta package is ad-hoc signed and **not notarized**; no public release or final downloaded-installer acceptance is claimed yet.
 
 ## Using Submix
 
@@ -36,3 +36,18 @@ open /tmp/submix-preview-ui/Build/Products/Debug/Submix.app
 ```
 
 See [testing](docs/TESTING.md), [architecture](docs/ARCHITECTURE.md), [privacy](docs/PRIVACY.md), and the [release plan](docs/RELEASE_PLAN.md). Earlier FreeFlow release tags are historical and do not represent a finalized Submix release.
+
+
+## Documentation
+
+- [Installation, permissions and updates](docs/INSTALLATION.md)
+- [User guide](docs/USER_GUIDE.md)
+- [Troubleshooting and support](docs/SUPPORT.md)
+- [Privacy](docs/PRIVACY.md)
+- [Automation](docs/AUTOMATION.md)
+- [Contributing](CONTRIBUTING.md) and [security reporting](SECURITY.md)
+- [Architecture](docs/ARCHITECTURE.md), [validation](docs/TESTING.md), and [changelog](CHANGELOG.md)
+- [Release preparation](docs/RELEASE_PLAN.md) and [candidate notes](docs/RELEASE_NOTES.md)
+- [Brand assets](design/README.md)
+
+Homebrew installation is planned, not yet available. GPL-3.0-only applies to this project's code and original artwork; preserve applicable third-party notices if dependencies are added. See [LICENSE](LICENSE) for the full license terms. Historical development notes are retained and clearly identified in the documentation.

@@ -21,4 +21,9 @@ Boost uses a hard peak ceiling and can distort loud audio. Different outputs may
 
 ## Candidate status
 
-The owner has accepted development behavior after repeated testing. This candidate still requires Developer ID signing, notarization, and final installed-artifact verification before public distribution. Do not describe the local ad-hoc package as notarized.
+The owner has accepted development behavior after repeated testing. The initial beta will be ad-hoc signed and not notarized. Final downloaded-artifact launch must be checked before publishing. Paid Developer ID signing/notarization can be added later; do not describe this package as notarized.
+
+
+## Current distribution decision — 2026-12-26
+
+The maintainer does not currently have paid Apple Developer Program membership. Prepare the first public beta as an ad-hoc-signed, non-notarized ZIP with a checksum and explicit first-launch instructions. Developer ID signing/notarization is a future upgrade, not a prerequisite for this beta route. Downloaded-artifact launch still needs checking. A custom Homebrew tap is planned only after a release asset is published; it is not currently available. License: GPL-3.0-only.

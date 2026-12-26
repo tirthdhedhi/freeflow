@@ -1,0 +1,32 @@
+# Installation
+
+## Requirements
+
+- macOS 15 or newer on Apple Silicon (arm64).
+- A release ZIP containing Submix.app, or Xcode to build locally.
+- Intel Macs are not supported by the current build configuration.
+
+## Release downloads
+
+Download from this repository's GitHub Releases **when a release is published**. Do not use a development ZIP as proof of a public release. Extract the archive, move Submix.app to Applications, then open it. Submix is a menu-bar app and does not normally show a Dock icon. The default menu-bar mark is three faders.
+
+The current release route is an ad-hoc-signed, non-notarized public beta, without paid Developer ID membership. macOS may block a downloaded app on first launch. Only if you trust the source, use the per-app **Open Anyway** control in System Settings → Privacy & Security after attempting to launch it. Managed Macs may disallow exceptions. Do not disable Gatekeeper globally or use quarantine-removal scripts. See Apple's instructions: https://support.apple.com/en-us/102445.
+
+If a checksum accompanies the archive, run `shasum -a 256` on your download and compare it with the release's published SHA-256 value.
+
+## Permissions
+
+- **System audio:** allow the macOS audio-recording permission when processing application output. Names vary by macOS version; it may appear under Screen & System Audio Recording.
+- **Accessibility:** optional, required for media-key interception. Enable it in Privacy & Security → Accessibility, then return to Submix.
+- **Bluetooth:** optional, requested for paired-device discovery under Edit. Pair devices in macOS first.
+- **Microphone:** not requested. The input view changes hardware selection/levels without recording microphone PCM.
+
+## Updates and uninstall
+
+Check for Updates is manual and depends on a published GitHub Release. Quit the old version before replacing Submix.app in Applications. Keep the bundle identity unchanged to retain saved settings. Permission grants may need review after replacing an ad-hoc build.
+
+To uninstall, disable Launch at Login and optional media-key control, quit Submix, then remove Submix.app. Settings are local to `dev.tirthdhedhi.submix` and are not automatically erased. Reset Saved Audio Settings is available in General; it does not reset all macOS permissions.
+
+## Homebrew status
+
+Homebrew distribution is planned but not published. There is currently no working Submix cask/tap install command to advertise. A custom tap can be added after a versioned release asset and checksum exist. Installing through Homebrew does not provide notarization.

@@ -1,6 +1,6 @@
 # Automation
 
-The app registers the `freeflow` URL scheme. Commands target the owning application bundle identifier, never a PID. Values must be URL-encoded. Examples:
+The app registers the `submix` URL scheme. Commands target the owning application bundle identifier, never a PID. Values must be URL-encoded. Examples:
 
 ```sh
 open 'submix://volume?app=com.spotify.client&value=0.4'
