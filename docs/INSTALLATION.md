@@ -8,7 +8,7 @@
 
 ## Release downloads
 
-Download the DMG from this repository's GitHub Releases **when a release is published**. Open the disk image and drag Submix to the Applications shortcut. Eject the image, then open Submix from Applications. The disk image includes Install.txt with first-launch instructions. A local candidate does not mean a public release exists. Submix is a menu-bar app and does not normally show a Dock icon. The default menu-bar mark is three faders.
+Download the DMG from this repository's GitHub Releases **when a release is published**. Open the disk image and drag Submix to the Applications shortcut. Eject the image, then open Submix from Applications. First-launch instructions appear on the installer background; detailed Install.txt and the GPL license are inside Submix.app/Contents/Resources (Finder → Show Package Contents). A local candidate does not mean a public release exists. Submix is a menu-bar app and does not normally show a Dock icon. The default menu-bar mark is three faders.
 
 The current release route is an ad-hoc-signed, non-notarized public beta, without paid Developer ID membership. macOS may block a downloaded app on first launch. Only if you trust the source, use the per-app **Open Anyway** control in System Settings → Privacy & Security after attempting to launch it. Managed Macs may disallow exceptions. Do not disable Gatekeeper globally or use quarantine-removal scripts. See Apple's instructions: https://support.apple.com/en-us/102445.
 

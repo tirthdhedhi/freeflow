@@ -17,11 +17,12 @@ cleanup() {
 }
 trap cleanup EXIT
 stage="$work/stage"
-mkdir -p "$stage/.background" "$stage/.licenses" "$mountpoint"
+mkdir -p "$stage" "$mountpoint"
 ditto "$bundle" "$stage/Submix.app"
 ln -s /Applications "$stage/Applications"
-cp "$repo_root/LICENSE" "$stage/.licenses/LICENSE"
-cat > "$stage/Install.txt" <<'TEXT'
+resources="$stage/Submix.app/Contents/Resources"
+cp "$repo_root/LICENSE" "$resources/Submix-LICENSE.txt"
+cat > "$resources/Install.txt" <<'TEXT'
 Submix — installation
 
 1. Drag Submix.app to Applications.
@@ -33,16 +34,22 @@ This public beta is ad-hoc signed and NOT notarized by Apple. If macOS blocks fi
 Requirements: macOS 15 or newer, Apple Silicon.
 System-audio permission is needed for app processing. Optional media keys need Accessibility; paired-device discovery needs Bluetooth. Microphone audio is not recorded.
 
-Submix is licensed under GPL-3.0-only. The full license is included in .licenses/LICENSE. Corresponding source, build scripts, support and guides:
+Submix is licensed under GPL-3.0-only. The full license is included in Submix.app/Contents/Resources/Submix-LICENSE.txt. Corresponding source, build scripts, support and guides:
 https://github.com/tirthdhedhi/freeflow
 
 Boost can distort loud material; start at low hardware volume. Multi-output devices may have different audible latency.
 TEXT
-swift "$repo_root/scripts/dmg-background.swift" "$stage/.background/install.png" "$repo_root/design/submix-logo-1024.png"
-if [[ -f "$bundle/Contents/Resources/AppIcon.icns" ]]; then cp "$bundle/Contents/Resources/AppIcon.icns" "$stage/.VolumeIcon.icns"; fi
-hdiutil create -volname "Submix" -srcfolder "$stage" -format UDRW -ov "$work/writable.dmg" -quiet
+swift "$repo_root/scripts/dmg-background.swift" "$resources/InstallBackground.png" "$repo_root/design/submix-logo-1024.png"
+# Installer resources are embedded in the staged copy to keep the volume root clean,
+# even when Finder is configured to show hidden files. Re-sign that copy afterward.
+if [[ -n "${SUBMIX_NOTARY_PROFILE:-}" ]]; then
+    print -u2 "DMG resource embedding requires notarizing the staged app; this script currently supports the ad-hoc beta only."
+    exit 1
+fi
+codesign --force --options runtime --sign "${SUBMIX_SIGNING_IDENTITY:--}" "$stage/Submix.app"
+codesign --verify --strict "$stage/Submix.app"
+hdiutil create -volname "Install Submix" -srcfolder "$stage" -format UDRW -ov "$work/writable.dmg" -quiet
 hdiutil attach "$work/writable.dmg" -mountpoint "$mountpoint" -nobrowse -noautoopen -quiet
-if command -v SetFile >/dev/null && [[ -f "$mountpoint/.VolumeIcon.icns" ]]; then SetFile -a C "$mountpoint"; fi
 osascript - "$mountpoint" <<'APPLESCRIPT'
 on run argv
     set diskPath to item 1 of argv
@@ -54,17 +61,18 @@ on run argv
             set current view of installerWindow to icon view
             set toolbar visible of installerWindow to false
             set statusbar visible of installerWindow to false
-            set bounds of installerWindow to {200, 150, 920, 618}
+            set bounds of installerWindow to {200, 150, 920, 640}
             set options to icon view options of installerWindow
             set arrangement of options to not arranged
             set icon size of options to 96
-            set text size of options to 12
-            set background picture of options to file ".background:install.png" of diskFolder
-            set position of item "Submix.app" of installerWindow to {190, 240}
-            set position of item "Applications" of installerWindow to {530, 240}
-            set position of item "Install.txt" of installerWindow to {360, 355}
+            set text size of options to 13
+            set background picture of options to file "Submix.app:Contents:Resources:InstallBackground.png" of diskFolder
+            set position of item "Submix.app" of installerWindow to {185, 220}
+            set position of item "Applications" of installerWindow to {535, 220}
             update diskFolder without registering applications
+            delay 2
             close installerWindow
+            delay 1
         end timeout
     end tell
 end run
