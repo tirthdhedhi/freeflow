@@ -36,7 +36,7 @@ struct AudioDeviceRow: View {
                         .buttonStyle(.plain).foregroundStyle(favorite ? Color.yellow : .secondary)
                         .accessibilityLabel(favorite ? "Remove \(device.name) from favorites" : "Favorite \(device.name)")
                 }
-                Image(systemName: device.transport.symbolName).font(.system(size: detailed ? 24 : 18))
+                Image(systemName: device.symbolName).font(.system(size: detailed ? 24 : 18))
                     .foregroundStyle(.secondary).frame(width: detailed ? 32 : 24).accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: 3) {
                     Text(device.name).font(detailed ? .headline : .callout).lineLimit(2)
@@ -93,7 +93,7 @@ struct DeviceInspectorView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 20) {
                     HStack(spacing: 18) {
-                        Image(systemName: device.transport.symbolName).font(.system(size: 42))
+                        Image(systemName: device.symbolName).font(.system(size: 42))
                             .frame(width: 76, height: 76).background(.quaternary, in: RoundedRectangle(cornerRadius: 16))
                         VStack(alignment: .leading, spacing: 6) {
                             Text(device.name).font(.title2.weight(.semibold))
@@ -139,22 +139,6 @@ struct DeviceInspectorView: View {
     private var latency: String {
         guard let frames = device.reportedLatencyFrames, device.nominalSampleRate > 0 else { return "Unavailable" }
         return String(format: "≈ %.1f ms", Double(frames) * 1000 / device.nominalSampleRate)
-    }
-}
-
-extension AudioDeviceTransport {
-    var symbolName: String {
-        switch self {
-        case .builtIn: "laptopcomputer"
-        case .bluetooth: "airpodspro"
-        case .usb: "hifispeaker"
-        case .hdmi, .displayPort: "display"
-        case .airPlay: "airplayaudio"
-        case .virtual: "waveform.path"
-        case .aggregate: "square.stack.3d.up"
-        case .thunderbolt: "bolt.horizontal"
-        case .other: "speaker.wave.2"
-        }
     }
 }
 

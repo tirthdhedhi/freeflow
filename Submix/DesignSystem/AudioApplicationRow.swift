@@ -157,7 +157,7 @@ struct AudioRouteControl: View {
     }
     private var routeSymbol: String {
         let destination = AudioRouteResolver.outputDevice(for: preference, in: devices)
-        return destination?.transport.symbolName ?? "speaker.wave.2"
+        return destination?.symbolName ?? "speaker.wave.2"
     }
     private var title: String {
         switch preference {

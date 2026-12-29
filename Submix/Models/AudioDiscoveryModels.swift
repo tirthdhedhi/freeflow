@@ -10,6 +10,31 @@ struct AudioOutputDevice: Identifiable, Equatable, Sendable {
     let isDefault: Bool
     var clockDriftPPM: Double? = nil
     var reportedLatencyFrames: UInt32? = nil
+
+    /// SF Symbol chosen from the device name when possible, otherwise the transport default.
+    var symbolName: String {
+        Self.symbolName(forName: name, transport: transport)
+    }
+
+    /// Pure name + transport → SF Symbol mapping (unit-testable without a live device).
+    static func symbolName(forName name: String, transport: AudioDeviceTransport) -> String {
+        if name.contains("AirPods Pro") { return "airpodspro" }
+        if name.contains("AirPods Max") { return "airpodsmax" }
+        if name.contains("AirPods") { return "airpods.gen3" }
+
+        if name.contains("HomePod mini") { return "homepodmini" }
+        if name.contains("HomePod") { return "homepod" }
+        if name.contains("Apple TV") { return "appletv" }
+        if name.contains("Beats") { return "beats.headphones" }
+
+        if name.contains("MacBook") { return "laptopcomputer" }
+        if name.contains("Mac Studio") { return "macstudio" }
+        if name.contains("Mac mini") { return "macmini" }
+        if name.contains("iMac") { return "desktopcomputer" }
+        if name.contains("Studio Display") || name.contains("Pro Display XDR") { return "display" }
+
+        return transport.symbolName
+    }
 }
 
 enum AudioDeviceTransport: String, Equatable, Sendable {
@@ -36,6 +61,21 @@ enum AudioDeviceTransport: String, Equatable, Sendable {
         case kAudioDeviceTransportTypeAggregate: self = .aggregate
         case kAudioDeviceTransportTypeThunderbolt: self = .thunderbolt
         default: self = .other
+        }
+    }
+
+    /// Transport-only fallback when the device name does not identify a known product.
+    var symbolName: String {
+        switch self {
+        case .builtIn: "laptopcomputer"
+        case .bluetooth: "headphones"
+        case .usb: "hifispeaker"
+        case .hdmi, .displayPort: "display"
+        case .airPlay: "airplayaudio"
+        case .virtual: "waveform.path"
+        case .aggregate: "square.stack.3d.up"
+        case .thunderbolt: "bolt.horizontal"
+        case .other: "speaker.wave.2"
         }
     }
 }

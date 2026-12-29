@@ -371,7 +371,7 @@ private struct MixerOutputRow: View {
             HStack(spacing: 8) {
                 Button { if !editing { select() } } label: {
                     HStack(spacing: 8) {
-                        Image(systemName: device.transport.symbolName).font(.system(size: 15)).frame(width: 30, height: 30).background(device.isDefault ? Color(red: 0.22, green: 0.33, blue: 0.61) : Color.white.opacity(0.08), in: RoundedRectangle(cornerRadius: 8))
+                        Image(systemName: device.symbolName).font(.system(size: 15)).frame(width: 30, height: 30).background(device.isDefault ? Color(red: 0.22, green: 0.33, blue: 0.61) : Color.white.opacity(0.08), in: RoundedRectangle(cornerRadius: 8))
                         VStack(alignment: .leading, spacing: 3) {
                             Text(device.name).font(.system(size: 12, weight: .semibold)).lineLimit(1)
                             Text(device.isDefault ? "Default output" : device.transport.rawValue).font(.system(size: 10)).foregroundStyle(MixerStyle.muted)
