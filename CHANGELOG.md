@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.6.0-beta.2] — build 16 (2026-12-28)
+
+- Choose device icons from the product name instead of treating every Bluetooth device as AirPods Pro.
+- AirPods Max uses the over-ear `airpodsmax` symbol; other Bluetooth devices fall back to headphones.
+
 ## Unreleased — DMG packaging
 
 - Added a reproducible branded drag-to-Applications DMG with installation instructions, included GPL license, and SHA-256 checksum.

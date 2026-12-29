@@ -1,6 +1,11 @@
-# Submix 0.6.0 — build 15 candidate
+# Submix 0.6.0-beta.2 — build 16
 
 Submix is a native macOS menu-bar mixer with independent app volume, mute, output routing and sound controls.
+
+## What’s new in beta.2
+
+- Device icons follow the product name: AirPods Max uses the over-ear Max symbol instead of the in-ear Pro glyph.
+- Other Bluetooth devices fall back to headphones rather than AirPods Pro.
 
 ## Highlights
 

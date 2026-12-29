@@ -12,7 +12,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/tirthdhedhi/submix/releases/download/v0.6.0-beta.1/Submix-0.6.0-15.dmg"><img src="https://img.shields.io/badge/Download_for_macOS-8aa6ff?style=for-the-badge&amp;logo=apple&amp;logoColor=white" alt="Download Submix for macOS" height="44" /></a>
+  <a href="https://github.com/tirthdhedhi/submix/releases/download/v0.6.0-beta.2/Submix-0.6.0-16.dmg"><img src="https://img.shields.io/badge/Download_for_macOS-8aa6ff?style=for-the-badge&amp;logo=apple&amp;logoColor=white" alt="Download Submix for macOS" height="44" /></a>
 </p>
 
 <p align="center">
@@ -23,7 +23,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/tirthdhedhi/submix/releases/tag/v0.6.0-beta.1">Release notes</a> ·
+  <a href="https://github.com/tirthdhedhi/submix/releases/tag/v0.6.0-beta.2">Release notes</a> ·
   <a href="docs/USER_GUIDE.md">User guide</a> ·
   <a href="https://github.com/tirthdhedhi/submix/issues">Report an issue</a>
 </p>
@@ -50,7 +50,7 @@ This single command adds the project's package source as needed and installs Sub
 
 ### DMG download
 
-[Download the **Submix DMG**](https://github.com/tirthdhedhi/submix/releases/download/v0.6.0-beta.1/Submix-0.6.0-15.dmg), open it, and drag **Submix** to **Applications**. Eject the installer, then launch Submix from Applications. Look for the **three-fader icon** in your menu bar.
+[Download the **Submix DMG**](https://github.com/tirthdhedhi/submix/releases/download/v0.6.0-beta.2/Submix-0.6.0-16.dmg), open it, and drag **Submix** to **Applications**. Eject the installer, then launch Submix from Applications. Look for the **three-fader icon** in your menu bar.
 
 > This beta is **not notarized**, including when installed through Homebrew. macOS may block its first launch. If you trust the download, follow the per-app **Open Anyway** instructions in the [installation guide](docs/INSTALLATION.md). No paid account is needed to use Submix.
 
