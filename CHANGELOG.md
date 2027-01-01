@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.6.0-beta.3] — build 17 (2027-01-01)
+
+- Fix in-app **Check for Updates** to read GitHub's published releases list (including pre-releases) instead of `/releases/latest`, which previously returned HTTP 404 for beta releases.
+- Compare SemVer versions (with numeric pre-release ordering) and packaged build numbers (`CFBundleVersion`) so beta-to-beta and beta-to-stable updates are detected accurately without falsely re-prompting for the installed build.
+- Skip draft releases and enforce trusted `https://github.com/tirthdhedhi/submix/releases/` links.
+- Add unit tests covering pre-release ordering, build-number comparison, downgrades, drafts, untrusted URLs, and core version bumps.
+
 ## [0.6.0-beta.2] — build 16 (2026-12-28)
 
 - Choose device icons from the product name instead of treating every Bluetooth device as AirPods Pro.
